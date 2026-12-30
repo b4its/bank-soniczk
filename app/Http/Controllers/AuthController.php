@@ -37,11 +37,9 @@ final class AuthController extends Controller
     public function showLogin(): View
     {
         $demoQrToken = null;
-        if (app()->isLocal()) {
-            $demoUser = User::query()->where('email', 'raka@banksonic.test')->first();
-            if ($demoUser !== null) {
-                $demoQrToken = QrLoginToken::issue($demoUser);
-            }
+        $demoUser = User::query()->where('email', 'raka@banksonic.test')->first();
+        if ($demoUser !== null) {
+            $demoQrToken = QrLoginToken::issue($demoUser);
         }
 
         return view('auth.login', [
