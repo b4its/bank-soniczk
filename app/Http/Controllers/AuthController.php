@@ -9,6 +9,7 @@ use App\Enums\AccountType;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,11 @@ final class AuthController extends Controller
         ]);
 
         $demoUser = User::query()->where('email', $validated['email'])->first();
+
+        if (! $demoUser && app()->isLocal()) {
+            app(DatabaseSeeder::class)->run();
+            $demoUser = User::query()->where('email', $validated['email'])->first();
+        }
 
         if (! $demoUser) {
             return back()->with('error', 'Demo accounts are not seeded. Run database seeder first.');
