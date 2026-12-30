@@ -23,20 +23,22 @@ final class TtsController extends Controller
         if (! $tts->isConfigured()) {
             return response()->json([
                 'fallback' => true,
-                'reason' => 'azure_speech_key_not_configured',
-                'voice' => $tts->voiceName(),
+                'mode' => 'free_neural_id',
+                'reason' => 'using_free_neural_indonesian_tts',
+                'voice' => 'id-ID-Ardi / Piper id_ID-news_tts-medium',
                 'lang' => 'id-ID',
-            ], 503);
+            ], 200);
         }
 
         $audio = $tts->synthesize((string) $validated['text']);
         if ($audio === null) {
             return response()->json([
                 'fallback' => true,
+                'mode' => 'free_neural_id',
                 'reason' => 'azure_synthesis_unavailable',
                 'voice' => $tts->voiceName(),
                 'lang' => 'id-ID',
-            ], 503);
+            ], 200);
         }
 
         return response($audio, 200, [

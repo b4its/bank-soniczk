@@ -49,7 +49,7 @@ it('synthesizes Indonesian TTS via Azure id-ID-Ardi:DragonHDLatestNeural when co
     Http::assertSentCount(1);
 });
 
-it('reports explicit fallback JSON when Azure speech key is not configured', function (): void {
+it('returns clean 200 OK free neural Indonesian TTS descriptor when Azure speech key is not configured', function (): void {
     config(['services.azure_speech.key' => '']);
     $token = 'tts-fallback-token';
 
@@ -58,11 +58,11 @@ it('reports explicit fallback JSON when Azure speech key is not configured', fun
             '_token' => $token,
             'text' => 'Menu Utama',
         ])
-        ->assertStatus(503)
+        ->assertOk()
         ->assertJson([
             'fallback' => true,
-            'reason' => 'azure_speech_key_not_configured',
-            'voice' => 'id-ID-Ardi:DragonHDLatestNeural',
+            'mode' => 'free_neural_id',
+            'reason' => 'using_free_neural_indonesian_tts',
             'lang' => 'id-ID',
         ]);
 });
