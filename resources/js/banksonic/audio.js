@@ -284,9 +284,12 @@ function initTransferComposer(settings, dirMeta) {
     }
 
     const railInput = document.getElementById('transfer_type_input');
+    const selectedRecipientInput = document.getElementById('selected_recipient_id_input');
     const bankCodeSelect = document.getElementById('recipient_bank_code');
     const accountNumberInput = document.getElementById('recipient_account_number');
     const recipientNameInput = document.getElementById('recipient_name');
+    const recipientNameBadge = document.getElementById('recipient-name-badge');
+    const resetRecipientBtn = document.getElementById('reset-recipient-btn');
     const ownDestinationWrap = document.getElementById('own-destination-wrap');
     const externalRecipientWrap = document.getElementById('external-recipient-wrap');
     const ownDestinationSelect = document.getElementById('own_destination_account_id');
@@ -300,6 +303,36 @@ function initTransferComposer(settings, dirMeta) {
     const previewRemainingEl = document.getElementById('preview-remaining');
     const lookupBtn = document.getElementById('lookup-account-btn');
     const lookupStatusEl = document.getElementById('lookup-account-status');
+
+    const setRecipientNameLock = ({ readonly, badgeText, badgePlum = true, showReset = false }) => {
+        if (recipientNameInput) {
+            recipientNameInput.readOnly = readonly;
+            recipientNameInput.placeholder = readonly
+                ? 'Resolved automatically by Bank SONIC-ZK'
+                : 'Enter recipient legal name';
+        }
+        if (recipientNameBadge) {
+            recipientNameBadge.textContent = badgeText;
+            recipientNameBadge.classList.toggle('text-plum', badgePlum);
+            recipientNameBadge.classList.toggle('text-ink-muted', !badgePlum);
+        }
+        if (resetRecipientBtn) {
+            resetRecipientBtn.classList.toggle('hidden', !showReset);
+        }
+    };
+
+    const highlightPreset = (activeRecipientId) => {
+        document.querySelectorAll('[data-recipient-preset]').forEach((chip) => {
+            const matched = activeRecipientId && chip.getAttribute('data-recipient-id') === String(activeRecipientId);
+            chip.setAttribute('aria-pressed', matched ? 'true' : 'false');
+            chip.classList.toggle('border-plum', Boolean(matched));
+            chip.classList.toggle('bg-lavender', Boolean(matched));
+            chip.classList.toggle('text-plum', Boolean(matched));
+            chip.classList.toggle('border-hairline', !matched);
+            chip.classList.toggle('bg-paper', !matched);
+            chip.classList.toggle('text-ink', !matched);
+        });
+    };
 
     const getSourceBalance = () => {
         if (!sourceSelect) {
@@ -369,12 +402,48 @@ function initTransferComposer(settings, dirMeta) {
             }
         }
 
+        const hasPresetLock = Boolean(selectedRecipientInput?.value);
+        if (hasPresetLock) {
+            setRecipientNameLock({
+                readonly: true,
+                badgeText: 'SYSTEM RESOLVED · READONLY',
+                badgePlum: true,
+                showReset: true,
+            });
+        } else if (rail === 'internal') {
+            setRecipientNameLock({
+                readonly: true,
+                badgeText: 'AUTO-RESOLVED BY SONIC-ZK',
+                badgePlum: true,
+                showReset: false,
+            });
+        } else if (rail === 'external') {
+            setRecipientNameLock({
+                readonly: false,
+                badgeText: 'MANUAL ENTRY (BI-FAST)',
+                badgePlum: false,
+                showReset: false,
+            });
+        }
+
         refreshSummary();
     };
 
     document.querySelectorAll('[data-transfer-rail]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const rail = btn.getAttribute('data-transfer-rail') || 'internal';
+            if (rail !== railInput?.value) {
+                if (selectedRecipientInput) {
+                    selectedRecipientInput.value = '';
+                }
+                highlightPreset(null);
+                if (recipientNameInput) {
+                    recipientNameInput.value = '';
+                }
+                if (lookupStatusEl) {
+                    lookupStatusEl.textContent = '';
+                }
+            }
             syncRailUi(rail);
             const meta = dirMeta[settings.spatialDirection] || dirMeta.center;
             playSpatialTone(meta.pan, meta.freq, 0.1, settings.eyewearVolume);
@@ -403,12 +472,61 @@ function initTransferComposer(settings, dirMeta) {
         });
     });
 
+    const performAccountLookup = async () => {
+        const bank = bankCodeSelect?.value || 'SONIC';
+        const account = (accountNumberInput?.value || '').trim();
+        if (!account) {
+            if (lookupStatusEl) {
+                lookupStatusEl.textContent = 'Enter an account number to verify.';
+            }
+            return;
+        }
+        if (lookupStatusEl) {
+            lookupStatusEl.textContent = 'Verifying account holder...';
+        }
+        try {
+            const url = `/recipients/lookup?bank_code=${encodeURIComponent(bank)}&account_number=${encodeURIComponent(account)}`;
+            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            const data = await res.json();
+            if (res.ok && data.found && data.account_holder_name) {
+                if (recipientNameInput) {
+                    recipientNameInput.value = data.account_holder_name;
+                }
+                setRecipientNameLock({
+                    readonly: true,
+                    badgeText: 'SYSTEM RESOLVED · READONLY',
+                    badgePlum: true,
+                    showReset: true,
+                });
+                if (lookupStatusEl) {
+                    lookupStatusEl.textContent = `✓ Verified: ${data.account_holder_name} (${data.bank_name})`;
+                }
+                playSpatialTone(0, 659.25, 0.12, settings.eyewearVolume);
+            } else {
+                if (railInput?.value === 'internal' && recipientNameInput) {
+                    recipientNameInput.value = '';
+                }
+                if (lookupStatusEl) {
+                    lookupStatusEl.textContent = data.message || 'Account not found in directory.';
+                }
+            }
+        } catch {
+            if (lookupStatusEl) {
+                lookupStatusEl.textContent = 'Unable to verify right now.';
+            }
+        }
+    };
+
     document.querySelectorAll('[data-recipient-preset]').forEach((btn) => {
         btn.addEventListener('click', () => {
+            const recipientId = btn.getAttribute('data-recipient-id') || '';
             const bank = btn.getAttribute('data-bank-code') || 'SONIC';
             const number = btn.getAttribute('data-account-number') || '';
             const name = btn.getAttribute('data-holder-name') || '';
 
+            if (selectedRecipientInput) {
+                selectedRecipientInput.value = recipientId;
+            }
             syncRailUi(bank === 'SONIC' ? 'internal' : 'external');
             if (bankCodeSelect) {
                 bankCodeSelect.value = bank;
@@ -419,6 +537,13 @@ function initTransferComposer(settings, dirMeta) {
             if (recipientNameInput) {
                 recipientNameInput.value = name;
             }
+            setRecipientNameLock({
+                readonly: true,
+                badgeText: 'SYSTEM RESOLVED · READONLY',
+                badgePlum: true,
+                showReset: true,
+            });
+            highlightPreset(recipientId);
             if (lookupStatusEl) {
                 lookupStatusEl.textContent = `✓ Selected saved beneficiary: ${name}`;
             }
@@ -427,44 +552,68 @@ function initTransferComposer(settings, dirMeta) {
         });
     });
 
-    if (lookupBtn) {
-        lookupBtn.addEventListener('click', async () => {
-            const bank = bankCodeSelect?.value || 'SONIC';
-            const account = (accountNumberInput?.value || '').trim();
-            if (!account) {
-                if (lookupStatusEl) {
-                    lookupStatusEl.textContent = 'Enter an account number to verify.';
-                }
-                return;
-            }
-            if (lookupStatusEl) {
-                lookupStatusEl.textContent = 'Verifying account holder...';
-            }
-            try {
-                const url = `/recipients/lookup?bank_code=${encodeURIComponent(bank)}&account_number=${encodeURIComponent(account)}`;
-                const res = await fetch(url, { headers: { Accept: 'application/json' } });
-                const data = await res.json();
-                if (res.ok && data.found && data.account_holder_name) {
-                    if (recipientNameInput) {
-                        recipientNameInput.value = data.account_holder_name;
-                    }
-                    if (lookupStatusEl) {
-                        lookupStatusEl.textContent = `✓ Verified: ${data.account_holder_name} (${data.bank_name})`;
-                    }
-                    playSpatialTone(0, 659.25, 0.12, settings.eyewearVolume);
-                } else if (lookupStatusEl) {
-                    lookupStatusEl.textContent = data.message || 'Account not found in internal directory; enter recipient name manually.';
-                }
-            } catch {
-                if (lookupStatusEl) {
-                    lookupStatusEl.textContent = 'Unable to verify right now. You may enter recipient name manually.';
-                }
-            }
+    resetRecipientBtn?.addEventListener('click', () => {
+        if (selectedRecipientInput) {
+            selectedRecipientInput.value = '';
+        }
+        if (accountNumberInput) {
+            accountNumberInput.value = '';
+        }
+        if (recipientNameInput) {
+            recipientNameInput.value = '';
+        }
+        if (lookupStatusEl) {
+            lookupStatusEl.textContent = '';
+        }
+        highlightPreset(null);
+        const rail = railInput?.value || 'internal';
+        setRecipientNameLock({
+            readonly: rail === 'internal',
+            badgeText: rail === 'internal' ? 'AUTO-RESOLVED BY SONIC-ZK' : 'MANUAL ENTRY (BI-FAST)',
+            badgePlum: rail === 'internal',
+            showReset: false,
         });
+    });
+
+    accountNumberInput?.addEventListener('input', () => {
+        if (selectedRecipientInput) {
+            selectedRecipientInput.value = '';
+        }
+        highlightPreset(null);
+        const rail = railInput?.value || 'internal';
+        if (rail === 'internal') {
+            setRecipientNameLock({
+                readonly: true,
+                badgeText: 'AUTO-RESOLVED BY SONIC-ZK',
+                badgePlum: true,
+                showReset: false,
+            });
+            const digits = (accountNumberInput.value || '').replace(/\D+/g, '');
+            if (digits.length === 12) {
+                performAccountLookup();
+            } else if (recipientNameInput) {
+                recipientNameInput.value = '';
+            }
+        } else {
+            setRecipientNameLock({
+                readonly: false,
+                badgeText: 'MANUAL ENTRY (BI-FAST)',
+                badgePlum: false,
+                showReset: false,
+            });
+        }
+    });
+
+    if (lookupBtn) {
+        lookupBtn.addEventListener('click', performAccountLookup);
     }
 
     sourceSelect?.addEventListener('change', refreshSummary);
     bankCodeSelect?.addEventListener('change', () => {
+        if (selectedRecipientInput) {
+            selectedRecipientInput.value = '';
+        }
+        highlightPreset(null);
         if (bankCodeSelect.value === 'SONIC' && railInput?.value === 'external') {
             syncRailUi('internal');
         } else if (bankCodeSelect.value !== 'SONIC' && railInput?.value === 'internal') {

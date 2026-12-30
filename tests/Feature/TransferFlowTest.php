@@ -114,3 +114,50 @@ it('handles external BI-FAST transfers, transfer cancellation, and cross-user is
         ->assertOk()
         ->assertSee('Budi Santoso');
 });
+
+it('renders prefilled saved recipient holder name as readonly and enforces system-resolved holder name server-side', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $raka = User::query()->where('email', 'raka@banksonic.test')->firstOrFail();
+    $budiSaved = $raka->recipients()->where('bank_code', 'BCA')->firstOrFail();
+    $sitiSaved = $raka->recipients()->where('account_number', '884020487712')->firstOrFail();
+    $token = 'banksonic-readonly-recipient-token';
+
+    $this->actingAs($raka)
+        ->get(route('transfers.create', ['recipient' => $budiSaved->id]))
+        ->assertOk()
+        ->assertSee('SYSTEM RESOLVED · READONLY')
+        ->assertSee('readonly', false)
+        ->assertSee('value="'.$budiSaved->account_holder_name.'"', false);
+
+    $this->actingAs($raka)
+        ->withSession(['_token' => $token])
+        ->post(route('transfers.store'), [
+            '_token' => $token,
+            'source_account_id' => $raka->primaryAccount->id,
+            'transfer_type' => 'external',
+            'selected_recipient_id' => $budiSaved->id,
+            'recipient_bank_code' => 'BCA',
+            'recipient_account_number' => $budiSaved->account_number,
+            'recipient_name' => 'Tampered Name Should Be Ignored',
+            'amount' => 150_000,
+        ])->assertRedirect();
+
+    $externalTransfer = Transfer::query()->where('user_id', $raka->id)->latest('id')->firstOrFail();
+    expect($externalTransfer->recipient_name)->toBe('Budi Santoso');
+
+    $this->actingAs($raka)
+        ->withSession(['_token' => $token])
+        ->post(route('transfers.store'), [
+            '_token' => $token,
+            'source_account_id' => $raka->primaryAccount->id,
+            'transfer_type' => 'internal',
+            'selected_recipient_id' => $sitiSaved->id,
+            'recipient_bank_code' => 'SONIC',
+            'recipient_account_number' => $sitiSaved->account_number,
+            'recipient_name' => 'Tampered Internal Name',
+            'amount' => 200_000,
+        ])->assertRedirect();
+
+    $internalTransfer = Transfer::query()->where('user_id', $raka->id)->latest('id')->firstOrFail();
+    expect($internalTransfer->recipient_name)->toBe('Siti Nurhaliza');
+});

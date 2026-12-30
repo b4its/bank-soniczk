@@ -85,6 +85,7 @@ final class TransferController extends Controller
                 'recipient_bank_code' => $validated['recipient_bank_code'] ?? null,
                 'recipient_account_number' => $validated['recipient_account_number'] ?? null,
                 'recipient_name' => $validated['recipient_name'] ?? null,
+                'selected_recipient_id' => isset($validated['selected_recipient_id']) ? (int) $validated['selected_recipient_id'] : null,
                 'amount' => (int) $validated['amount'],
                 'note' => $validated['note'] ?? null,
                 'save_recipient' => (bool) ($validated['save_recipient'] ?? false),

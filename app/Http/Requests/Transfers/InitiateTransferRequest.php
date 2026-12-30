@@ -46,6 +46,7 @@ class InitiateTransferRequest extends FormRequest
             'recipient_name' => [
                 Rule::when($type === TransferType::External->value, ['required', 'string', 'max:120'], ['nullable', 'string', 'max:120']),
             ],
+            'selected_recipient_id' => ['nullable', 'integer'],
             'amount' => ['required', 'integer', 'min:10000', 'max:250000000'],
             'note' => ['nullable', 'string', 'max:160'],
             'save_recipient' => ['nullable', 'boolean'],

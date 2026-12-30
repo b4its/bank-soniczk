@@ -1,5 +1,8 @@
 @php
     use App\Support\MoneyFormatter;
+
+    $isPrefilledRecipient = $prefillRecipient !== null;
+    $isReadonlyRecipientName = $isPrefilledRecipient || $defaultType === 'internal';
 @endphp
 
 <x-layouts.app title="Bank SONIC-ZK · Transfer Money" surface="alabaster" active="transfers.create">
@@ -12,6 +15,7 @@
         >
             @csrf
             <input type="hidden" id="transfer_type_input" name="transfer_type" value="{{ $defaultType }}">
+            <input type="hidden" id="selected_recipient_id_input" name="selected_recipient_id" value="{{ old('selected_recipient_id', $prefillRecipient?->id) }}">
 
             <div class="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
                 {{-- Left Column: Transfer Builder --}}
@@ -92,13 +96,16 @@
                                 <p class="sonic-label mb-2 text-ink-muted">QUICK BENEFICIARIES</p>
                                 <div class="flex flex-wrap gap-2">
                                     @foreach ($recipients as $recipient)
+                                        @php $isSelectedPreset = (string) old('selected_recipient_id', $prefillRecipient?->id) === (string) $recipient->id; @endphp
                                         <button
                                             type="button"
                                             data-recipient-preset
+                                            data-recipient-id="{{ $recipient->id }}"
                                             data-bank-code="{{ $recipient->bank_code }}"
                                             data-account-number="{{ $recipient->account_number }}"
                                             data-holder-name="{{ $recipient->account_holder_name }}"
-                                            class="border border-hairline bg-paper px-3 py-1.5 text-xs text-ink transition-colors hover:border-plum hover:bg-lavender"
+                                            aria-pressed="{{ $isSelectedPreset ? 'true' : 'false' }}"
+                                            class="border px-3 py-1.5 text-xs transition-colors {{ $isSelectedPreset ? 'border-plum bg-lavender text-plum' : 'border-hairline bg-paper text-ink hover:border-plum hover:bg-lavender' }}"
                                         >
                                             <span class="font-medium">{{ $recipient->alias ?: $recipient->account_holder_name }}</span>
                                             <span class="ml-1 font-mono text-[10px] text-ink-muted">{{ $recipient->bank_code }}</span>
@@ -153,13 +160,28 @@
                         </div>
 
                         <div>
-                            <label for="recipient_name" class="sonic-label block text-ink-muted">RECIPIENT ACCOUNT HOLDER</label>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label for="recipient_name" class="sonic-label block text-ink-muted">RECIPIENT ACCOUNT HOLDER</label>
+                                <div class="flex items-center gap-2">
+                                    <span id="recipient-name-badge" class="font-mono text-[10px] tracking-[0.08em] uppercase {{ $isReadonlyRecipientName ? 'text-plum' : 'text-ink-muted' }}">
+                                        {{ $isPrefilledRecipient ? 'SYSTEM RESOLVED · READONLY' : ($defaultType === 'internal' ? 'AUTO-RESOLVED BY SONIC-ZK' : 'MANUAL ENTRY (BI-FAST)') }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        id="reset-recipient-btn"
+                                        class="{{ $isPrefilledRecipient ? '' : 'hidden' }} font-mono text-[10px] text-terracotta uppercase hover:underline underline-offset-4"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            </div>
                             <input
                                 id="recipient_name"
                                 type="text"
                                 name="recipient_name"
                                 value="{{ old('recipient_name', $prefillRecipient?->account_holder_name) }}"
-                                placeholder="Auto-filled for SONIC-ZK or enter legal name"
+                                placeholder="Resolved automatically by Bank SONIC-ZK"
+                                @readonly($isReadonlyRecipientName)
                                 class="sonic-input mt-2"
                             >
                             @error('recipient_name')

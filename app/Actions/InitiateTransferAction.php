@@ -30,6 +30,7 @@ final class InitiateTransferAction
      *     recipient_bank_code?: string|null,
      *     recipient_account_number?: string|null,
      *     recipient_name?: string|null,
+     *     selected_recipient_id?: int|null,
      *     amount: int,
      *     note?: string|null,
      *     save_recipient?: bool,
@@ -113,7 +114,26 @@ final class InitiateTransferAction
             $recipientBankCode = $bankMeta['code'];
             $recipientBankName = $bankMeta['name'];
             $recipientAccountNumber = $normalizedNumber;
-            $recipientName = trim((string) ($payload['recipient_name'] ?? ''));
+
+            $selectedRecipientId = isset($payload['selected_recipient_id']) ? (int) $payload['selected_recipient_id'] : null;
+            $savedRecipient = null;
+            if ($selectedRecipientId !== null) {
+                $candidate = $user->recipients()->find($selectedRecipientId);
+                if ($candidate !== null && $candidate->bank_code === $recipientBankCode && $candidate->account_number === $recipientAccountNumber) {
+                    $savedRecipient = $candidate;
+                }
+            }
+            if ($savedRecipient === null) {
+                $savedRecipient = $user->recipients()
+                    ->where('bank_code', $recipientBankCode)
+                    ->where('account_number', $recipientAccountNumber)
+                    ->first();
+            }
+
+            $recipientName = $savedRecipient !== null
+                ? $savedRecipient->account_holder_name
+                : trim((string) ($payload['recipient_name'] ?? ''));
+
             if ($recipientName === '') {
                 throw new TransferException('Recipient full name is required.');
             }
