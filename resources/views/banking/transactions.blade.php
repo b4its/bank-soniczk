@@ -7,7 +7,7 @@
         <div class="mx-auto w-full max-w-6xl px-6 py-8 sm:px-8 sm:py-10 space-y-8">
             <div class="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
                 <div>
-                    <p class="sonic-label text-plum">05 / MUTASI REKENING</p>
+                    <p class="sonic-label text-plum">05 / ACCOUNT STATEMENT</p>>
                     <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                         Transaction Ledger
                     </h1>

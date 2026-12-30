@@ -35,12 +35,12 @@
                     {{-- Current Balance + Privacy Shield Bar --}}
                     <div>
                         <p class="sonic-label text-ink-muted">
-                            {{ $user->name }} · {{ $user->customer_code }} · SALDO SAAT INI
+                            {{ $user->name }} · {{ $user->customer_code }} · CURRENT BALANCE
                         </p>
                         <div class="mt-2 flex flex-wrap items-center gap-3">
                             <h1
                                 id="dashboard-total-balance"
-                                data-tts="Saldo saat ini, {{ $atm['balance_formatted'] }}"
+                                data-tts="Current balance, {{ $atm['balance_formatted'] }}"
                                 class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl"
                             >
                                 {{ $atm['balance_formatted'] }}
@@ -85,7 +85,7 @@
                                 ================================================
                             </p>
                             <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-paper/75">
-                                <span>SALDO SAAT INI: <strong id="atm-screen-balance" class="text-paper">{{ $atm['balance_formatted'] }}</strong></span>
+                                <span>CURRENT BALANCE: <strong id="atm-screen-balance" class="text-paper">{{ $atm['balance_formatted'] }}</strong></span>
                                 <span id="atm-sync-badge" class="inline-flex items-center gap-1.5 text-plum-soft uppercase">
                                     <span class="h-1.5 w-1.5 rounded-full bg-plum-soft"></span>
                                     <span>SYNCED WITH REMOTE</span>
@@ -105,15 +105,15 @@
                                     class="{{ $atm['screen'] === 'withdraw_processing' ? '' : 'hidden' }} mx-auto max-w-md border border-lavender-border bg-lavender px-4 py-3 font-mono text-xs text-plum"
                                 >
                                     <span class="inline-block animate-pulse">● ● ●</span>
-                                    <span class="ml-2">Sedang memproses penarikan tunai {{ $atm['last_amount_formatted'] }}...</span>
+                                    <span class="ml-2">Processing cash withdrawal of {{ $atm['last_amount_formatted'] }}...</span>
                                 </div>
 
                                 <div
                                     id="atm-complete-box"
                                     class="{{ $atm['screen'] === 'withdraw_complete' ? '' : 'hidden' }} mx-auto max-w-md border border-obsidian-border bg-obsidian px-4 py-3 text-left font-mono text-[11px] text-paper space-y-1"
                                 >
-                                    <p class="text-plum-soft uppercase">TRANSAKSI ANDA SELESAI · SILAKAN AMBIL UANG</p>
-                                    <p>NOMINAL: <strong id="atm-complete-amount">{{ $atm['last_amount_formatted'] }}</strong></p>
+                                    <p class="text-plum-soft uppercase">TRANSACTION COMPLETE · PLEASE TAKE YOUR CASH</p>
+                                    <p>AMOUNT: <strong id="atm-complete-amount">{{ $atm['last_amount_formatted'] }}</strong></p>
                                     <p>REF: <span id="atm-complete-ref">{{ $atm['last_reference'] ?? 'ATM-PROCESSED' }}</span></p>
                                     <p>ZKP: <span id="atm-complete-nullifier">{{ $atm['last_nullifier'] ?? '7B4C…92E1' }}</span></p>
                                 </div>
@@ -121,7 +121,7 @@
                                 <p id="atm-error-box" role="alert" class="hidden font-mono text-xs text-terracotta"></p>
                             </div>
 
-                            {{-- Classic 3-Button Directional Controls: KIRI · TENGAH · KANAN --}}
+                            {{-- Classic 3-Button Directional Controls: LEFT · CENTER · RIGHT --}}
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="ATM Directional Buttons">
                                 @foreach (['left', 'center', 'right'] as $dir)
                                     @php $btn = $atm['buttons'][$dir]; @endphp
@@ -158,8 +158,8 @@
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[10px] text-ink-muted uppercase">
-                                <span data-tts="Mode aksesibilitas tunanetra, pencet satu kali untuk suara, pencet dua kali untuk aksi tombol">
-                                    1× PENCET SUARA · 2× PENCET AKSI · KEY ← ↓ →
+                                <span data-tts="Blind accessibility mode, tap once for voice readout, tap twice to activate button">
+                                    1× TAP VOICE · 2× TAP ACTION · KEYS ← ↓ →
                                 </span>
                                 <form method="POST" action="{{ route('atm.action') }}" data-atm-form="reset">
                                     @csrf
@@ -169,7 +169,7 @@
                                         data-atm-btn="reset"
                                         class="text-plum hover:underline underline-offset-4 uppercase"
                                     >
-                                        Reset ke Menu Utama ↻
+                                        Reset to Main Menu ↻
                                     </button>
                                 </form>
                             </div>

@@ -886,7 +886,7 @@ function initAtmConsole(settings, dirMeta) {
         }
         if (heroBalEl && atm.balance_formatted) {
             heroBalEl.textContent = atm.balance_formatted;
-            heroBalEl.setAttribute('data-tts', `Saldo saat ini, ${atm.balance_formatted}`);
+            heroBalEl.setAttribute('data-tts', `Current balance, ${atm.balance_formatted}`);
         }
         if (promptEl) {
             promptEl.textContent = atm.prompt || '';
@@ -1034,7 +1034,7 @@ function initAtmConsole(settings, dirMeta) {
             const data = await res.json();
             if (!res.ok) {
                 if (errBox) {
-                    errBox.textContent = data.message || 'Gagal memproses aksi ATM.';
+                    errBox.textContent = data.message || 'Failed to process ATM action.';
                     errBox.classList.remove('hidden');
                 }
                 if (data.atm) {
@@ -1049,7 +1049,7 @@ function initAtmConsole(settings, dirMeta) {
             renderAtmPayload(data);
         } catch {
             if (errBox) {
-                errBox.textContent = 'Koneksi terputus saat memproses transaksi ATM.';
+                errBox.textContent = 'Connection lost while processing ATM transaction.';
                 errBox.classList.remove('hidden');
             }
         }

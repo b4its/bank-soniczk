@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Support\AtmStateMachine;
 use Database\Seeders\DatabaseSeeder;
 
-it('navigates the synchronized ATM dashboard menu between pengaturan, tarik tunai, and transfer', function (): void {
+it('navigates the synchronized ATM dashboard menu between settings, cash withdrawal, and transfer', function (): void {
     $this->seed(DatabaseSeeder::class);
     $raka = User::query()->where('email', 'raka@banksonic.test')->firstOrFail();
     $token = 'atm-nav-token';
@@ -16,10 +16,10 @@ it('navigates the synchronized ATM dashboard menu between pengaturan, tarik tuna
     $this->actingAs($raka)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('SALDO SAAT INI')
+        ->assertSee('CURRENT BALANCE')
         ->assertSee('Rp 39.750.000')
-        ->assertSee('Kembali ke Pengaturan')
-        ->assertSee('Tarik Tunai')
+        ->assertSee('Back to Settings')
+        ->assertSee('Cash Withdrawal')
         ->assertSee('Transfer');
 
     $this->actingAs($raka)
@@ -31,7 +31,7 @@ it('navigates the synchronized ATM dashboard menu between pengaturan, tarik tuna
     $this->actingAs($raka->fresh())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('MENU UTAMA ATM BANK SONIC-ZK');
+        ->assertSee('BANK SONIC-ZK ATM MAIN MENU');
 
     $this->actingAs($raka->fresh())
         ->withSession(['_token' => $token])
@@ -39,12 +39,12 @@ it('navigates the synchronized ATM dashboard menu between pengaturan, tarik tuna
         ->assertRedirect(route('transfers.create'));
 });
 
-it('handles tarik tunai verification cancellation branches accurately', function (): void {
+it('handles cash withdrawal verification cancellation branches accurately', function (): void {
     $this->seed(DatabaseSeeder::class);
     $raka = User::query()->where('email', 'raka@banksonic.test')->firstOrFail();
     $token = 'atm-cancel-token';
 
-    // Menu -> Tarik Tunai (center) -> Rp 100.000 (center) -> Verifikasi
+    // Menu -> Cash Withdrawal (center) -> Rp 100.000 (center) -> Verify
     $this->actingAs($raka)
         ->withSession(['_token' => $token])
         ->postJson(route('atm.action'), ['_token' => $token, 'action' => 'center'])
@@ -57,16 +57,16 @@ it('handles tarik tunai verification cancellation branches accurately', function
         ->assertOk()
         ->assertJsonPath('atm.screen', AtmStateMachine::SCREEN_WITHDRAW_CONFIRM)
         ->assertJsonPath('atm.pending_amount', 100_000)
-        ->assertJsonPath('atm.prompt', 'Apakah Anda ingin menarik tunai sebesar Rp 100.000?');
+        ->assertJsonPath('atm.prompt', 'Would you like to withdraw Rp 100.000 in cash?');
 
-    // Tengah pada verifikasi -> Tidak, kembali ke sesi sebelumnya (withdraw_amount)
+    // Center on verification -> No, return to previous step (withdraw_amount)
     $this->actingAs($raka->fresh())
         ->withSession(['_token' => $token])
         ->postJson(route('atm.action'), ['_token' => $token, 'action' => 'center'])
         ->assertOk()
         ->assertJsonPath('atm.screen', AtmStateMachine::SCREEN_WITHDRAW_AMOUNT);
 
-    // Pilih Rp 200.000 (right) -> Kiri pada verifikasi -> Tidak, kembali ke menu pertama
+    // Select Rp 200.000 (right) -> Left on verification -> No, return to main menu
     $this->actingAs($raka->fresh())
         ->withSession(['_token' => $token])
         ->postJson(route('atm.action'), ['_token' => $token, 'action' => 'right'])
@@ -87,7 +87,7 @@ it('executes ATM withdrawal end-to-end synchronized between soniczk remote API a
     $paired = RemoteDevice::pairWithUser($raka, 'SONIC-ZK Synced Remote', 'RMT-ATM1');
     $apiToken = $paired['plain_token'];
 
-    // Step 1: Remote presses TENGAH (Tarik Tunai)
+    // Step 1: Remote presses CENTER (Cash Withdrawal)
     $this->withToken($apiToken)
         ->postJson('/api/remote/command', ['command' => 'center'])
         ->assertOk()
@@ -99,33 +99,33 @@ it('executes ATM withdrawal end-to-end synchronized between soniczk remote API a
         ->assertOk()
         ->assertJsonPath('atm.screen', AtmStateMachine::SCREEN_WITHDRAW_AMOUNT);
 
-    // Step 2: Remote presses KANAN (Rp 200.000) -> enters Verifikasi
+    // Step 2: Remote presses RIGHT (Rp 200.000) -> enters Verification
     $this->withToken($apiToken)
         ->postJson('/api/remote/command', ['command' => 'right'])
         ->assertOk()
         ->assertJsonPath('snapshot.atm.screen', AtmStateMachine::SCREEN_WITHDRAW_CONFIRM)
         ->assertJsonPath('snapshot.atm.pending_amount', 200_000);
 
-    // Step 3: Remote presses KANAN (Iya) -> enters processing message
+    // Step 3: Remote presses RIGHT (Yes) -> enters processing message
     $procResp = $this->withToken($apiToken)
         ->postJson('/api/remote/command', ['command' => 'right'])
         ->assertOk()
         ->assertJsonPath('snapshot.atm.screen', AtmStateMachine::SCREEN_WITHDRAW_PROCESSING)
-        ->assertJsonPath('snapshot.atm.prompt', 'Mohon menunggu, uang anda sedang kami proses');
+        ->assertJsonPath('snapshot.atm.prompt', 'Please wait, your cash is being processed');
 
     expect($raka->primaryAccount->fresh()->balance)->toBe(24_550_000)
         ->and($procResp->json('snapshot.recent_ledger.0.category'))->toBe(LedgerCategory::AtmWithdrawal->value);
 
-    // Step 4: After processing interval, both endpoints show Transaksi Selesai
+    // Step 4: After processing interval, both endpoints show Transaction Complete
     $this->travel(3)->seconds();
 
     $this->actingAs($raka->fresh())
         ->getJson(route('atm.state'))
         ->assertOk()
         ->assertJsonPath('atm.screen', AtmStateMachine::SCREEN_WITHDRAW_COMPLETE)
-        ->assertJsonPath('atm.title', 'TRANSAKSI ANDA SELESAI');
+        ->assertJsonPath('atm.title', 'TRANSACTION COMPLETE');
 
-    // Step 5: Clicking any button (e.g., left) exits back to Menu Utama with new balance
+    // Step 5: Clicking any button (e.g., left) exits back to Main Menu with new balance
     $this->withToken($apiToken)
         ->postJson('/api/remote/command', ['command' => 'left'])
         ->assertOk()

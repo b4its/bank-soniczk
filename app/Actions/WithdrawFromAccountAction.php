@@ -26,7 +26,7 @@ final class WithdrawFromAccountAction
     public function handle(User $user, int $amount): array
     {
         if ($amount < self::MIN_WITHDRAWAL) {
-            throw new TransferException('Minimal penarikan tunai adalah Rp 50.000.');
+            throw new TransferException('Minimum cash withdrawal is Rp 50.000.');
         }
 
         return DB::transaction(function () use ($user, $amount): array {
@@ -39,11 +39,11 @@ final class WithdrawFromAccountAction
                 ->first();
 
             if (! $lockedAccount || ! $lockedAccount->isActive()) {
-                throw new TransferException('Rekening utama tidak tersedia atau sedang dibekukan.');
+                throw new TransferException('Primary checking account is unavailable or currently frozen.');
             }
 
             if ($lockedAccount->balance < $amount) {
-                throw new TransferException('Saldo tidak mencukupi untuk penarikan tunai ini.');
+                throw new TransferException('Insufficient balance for this cash withdrawal.');
             }
 
             $lockedAccount->balance -= $amount;
@@ -58,11 +58,11 @@ final class WithdrawFromAccountAction
                 'category' => LedgerCategory::AtmWithdrawal,
                 'amount' => $amount,
                 'balance_after' => $lockedAccount->balance,
-                'counterparty_name' => 'ATM SONIC-ZK Tunai',
+                'counterparty_name' => 'ATM SONIC-ZK Cash',
                 'counterparty_bank' => 'Bank SONIC-ZK ATM',
                 'counterparty_account' => $lockedAccount->account_number,
                 'reference_code' => $reference,
-                'description' => "Tarik tunai ATM {$nullifier}",
+                'description' => "ATM cash withdrawal {$nullifier}",
                 'occurred_at' => now(),
             ]);
 

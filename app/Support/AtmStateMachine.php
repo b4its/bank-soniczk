@@ -169,14 +169,14 @@ final class AtmStateMachine
             }
         } elseif ($screen === self::SCREEN_WITHDRAW_CONFIRM) {
             if ($button === 'left') {
-                // Tidak -> kembali ke opsi menu pertama
+                // No -> return to first menu option
                 $user->update([
                     'atm_screen' => self::SCREEN_MENU,
                     'atm_pending_amount' => null,
                     'spatial_direction' => 'left',
                 ]);
             } elseif ($button === 'center') {
-                // Tidak -> kembali ke sesi sebelumnya (pilih nominal)
+                // No -> return to previous step (amount selection)
                 $user->update([
                     'atm_screen' => self::SCREEN_WITHDRAW_AMOUNT,
                     'atm_pending_amount' => null,
@@ -243,73 +243,73 @@ final class AtmStateMachine
 
         $meta = match ($screen) {
             self::SCREEN_WITHDRAW_AMOUNT => [
-                'title' => 'TARIK TUNAI · MASUKKAN NOMINAL',
-                'prompt' => 'Pilih nominal penarikan tunai yang Anda inginkan:',
-                'status_tag' => 'STEP 01 / NOMINAL',
+                'title' => 'CASH WITHDRAWAL · SELECT AMOUNT',
+                'prompt' => 'Please select your desired cash withdrawal amount:',
+                'status_tag' => 'STEP 01 / AMOUNT',
                 'buttons' => [
-                    'left' => ['label' => 'Kembali', 'sub' => 'KIRI · MENU UTAMA', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Rp 100.000', 'sub' => 'TENGAH · 100 RIBU', 'hint' => '• 100 RIBU •'],
-                    'right' => ['label' => 'Rp 200.000', 'sub' => 'KANAN · 200 RIBU', 'hint' => '----------->'],
+                    'left' => ['label' => 'Back', 'sub' => 'LEFT · MAIN MENU', 'hint' => '<-----------'],
+                    'center' => ['label' => 'Rp 100.000', 'sub' => 'CENTER · 100K IDR', 'hint' => '• 100K IDR •'],
+                    'right' => ['label' => 'Rp 200.000', 'sub' => 'RIGHT · 200K IDR', 'hint' => '----------->'],
                 ],
             ],
             self::SCREEN_WITHDRAW_CONFIRM => [
-                'title' => 'VERIFIKASI TARIK TUNAI',
-                'prompt' => "Apakah Anda ingin menarik tunai sebesar {$pendingFormatted}?",
-                'status_tag' => 'STEP 02 / VERIFIKASI',
+                'title' => 'VERIFY CASH WITHDRAWAL',
+                'prompt' => "Would you like to withdraw {$pendingFormatted} in cash?",
+                'status_tag' => 'STEP 02 / VERIFY',
                 'buttons' => [
-                    'left' => ['label' => 'Tidak (Menu Utama)', 'sub' => 'KIRI · MENU PERTAMA', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Tidak (Ubah Nominal)', 'sub' => 'TENGAH · SESI SEBELUMNYA', 'hint' => '• BATAL •'],
-                    'right' => ['label' => 'Iya, Tarik Tunai', 'sub' => 'KANAN · SETUJUI', 'hint' => '----------->'],
+                    'left' => ['label' => 'No (Main Menu)', 'sub' => 'LEFT · MAIN MENU', 'hint' => '<-----------'],
+                    'center' => ['label' => 'No (Change Amount)', 'sub' => 'CENTER · PREVIOUS STEP', 'hint' => '• CANCEL •'],
+                    'right' => ['label' => 'Yes, Withdraw Cash', 'sub' => 'RIGHT · CONFIRM', 'hint' => '----------->'],
                 ],
             ],
             self::SCREEN_WITHDRAW_PROCESSING => [
-                'title' => 'MEMPROSES PENARIKAN TUNAI',
-                'prompt' => 'Mohon menunggu, uang anda sedang kami proses',
-                'status_tag' => 'STEP 03 / PROSES',
+                'title' => 'PROCESSING CASH WITHDRAWAL',
+                'prompt' => 'Please wait, your cash is being processed',
+                'status_tag' => 'STEP 03 / PROCESSING',
                 'buttons' => [
-                    'left' => ['label' => 'Memproses...', 'sub' => 'MOHON TUNGGU', 'hint' => '...'],
-                    'center' => ['label' => 'Memproses...', 'sub' => 'UANG SEDANG DIPROSES', 'hint' => '...'],
-                    'right' => ['label' => 'Memproses...', 'sub' => 'MOHON TUNGGU', 'hint' => '...'],
+                    'left' => ['label' => 'Processing...', 'sub' => 'PLEASE WAIT', 'hint' => '...'],
+                    'center' => ['label' => 'Processing...', 'sub' => 'DISPENSING CASH', 'hint' => '...'],
+                    'right' => ['label' => 'Processing...', 'sub' => 'PLEASE WAIT', 'hint' => '...'],
                 ],
             ],
             self::SCREEN_WITHDRAW_COMPLETE => [
-                'title' => 'TRANSAKSI ANDA SELESAI',
-                'prompt' => "Penarikan tunai sebesar {$lastFormatted} berhasil diproses. Klik tombol mana saja untuk keluar dan kembali ke menu utama.",
-                'status_tag' => 'SELESAI · KELUAR',
+                'title' => 'TRANSACTION COMPLETE',
+                'prompt' => "Cash withdrawal of {$lastFormatted} has been processed. Click any button to exit and return to the main menu.",
+                'status_tag' => 'DONE · EXIT',
                 'buttons' => [
-                    'left' => ['label' => 'Keluar ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Keluar ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '• KELUAR •'],
-                    'right' => ['label' => 'Keluar ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '----------->'],
+                    'left' => ['label' => 'Exit to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '<-----------'],
+                    'center' => ['label' => 'Exit to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '• EXIT •'],
+                    'right' => ['label' => 'Exit to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '----------->'],
                 ],
             ],
             self::SCREEN_SETTINGS => [
-                'title' => 'PENGATURAN AKUN & KEAMANAN',
-                'prompt' => 'Anda sedang membuka menu Pengaturan. Tekan tombol mana saja untuk kembali ke Menu Utama ATM.',
-                'status_tag' => 'PENGATURAN',
+                'title' => 'ACCOUNT & SECURITY SETTINGS',
+                'prompt' => 'You are viewing the Settings menu. Press any button to return to the ATM Main Menu.',
+                'status_tag' => 'SETTINGS',
                 'buttons' => [
-                    'left' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '• MENU •'],
-                    'right' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '----------->'],
+                    'left' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '<-----------'],
+                    'center' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '• MENU •'],
+                    'right' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '----------->'],
                 ],
             ],
             self::SCREEN_TRANSFER => [
-                'title' => 'MENU TRANSFER DANA',
-                'prompt' => 'Mode Transfer aktif. Lanjutkan transfer dari halaman Transfer atau tekan tombol mana saja untuk kembali ke Menu Utama ATM.',
+                'title' => 'FUND TRANSFER MENU',
+                'prompt' => 'Transfer mode is active. Continue your transfer on the Transfer page or press any button to return to the ATM Main Menu.',
                 'status_tag' => 'TRANSFER',
                 'buttons' => [
-                    'left' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '• MENU •'],
-                    'right' => ['label' => 'Kembali ke Menu', 'sub' => 'KLIK TOMBOL MANA SAJA', 'hint' => '----------->'],
+                    'left' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '<-----------'],
+                    'center' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '• MENU •'],
+                    'right' => ['label' => 'Back to Menu', 'sub' => 'PRESS ANY BUTTON', 'hint' => '----------->'],
                 ],
             ],
             default => [
-                'title' => 'MENU UTAMA ATM BANK SONIC-ZK',
-                'prompt' => 'Silakan pilih layanan perbankan dengan tombol KIRI, TENGAH, atau KANAN.',
-                'status_tag' => 'MENU UTAMA',
+                'title' => 'BANK SONIC-ZK ATM MAIN MENU',
+                'prompt' => 'Please select a banking service using the LEFT, CENTER, or RIGHT button.',
+                'status_tag' => 'MAIN MENU',
                 'buttons' => [
-                    'left' => ['label' => 'Kembali ke Pengaturan', 'sub' => 'KIRI · SETTINGS', 'hint' => '<-----------'],
-                    'center' => ['label' => 'Tarik Tunai', 'sub' => 'TENGAH · PENARIKAN', 'hint' => '• TARIK TUNAI •'],
-                    'right' => ['label' => 'Transfer', 'sub' => 'KANAN · TRANSFER DANA', 'hint' => '----------->'],
+                    'left' => ['label' => 'Back to Settings', 'sub' => 'LEFT · SETTINGS', 'hint' => '<-----------'],
+                    'center' => ['label' => 'Cash Withdrawal', 'sub' => 'CENTER · WITHDRAW', 'hint' => '• WITHDRAW •'],
+                    'right' => ['label' => 'Transfer', 'sub' => 'RIGHT · SEND FUNDS', 'hint' => '----------->'],
                 ],
             ],
         };

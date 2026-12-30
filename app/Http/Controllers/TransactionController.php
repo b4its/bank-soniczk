@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Displays filterable account ledger statements (Mutasi Rekening) and exports CSV statements.
+ * Displays filterable account ledger statements and exports CSV statements.
  */
 final class TransactionController extends Controller
 {
