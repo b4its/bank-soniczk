@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/atm/action', [DashboardController::class, 'handleAtmAction'])->name('atm.action');
+    Route::get('/atm/state', [DashboardController::class, 'atmState'])->name('atm.state');
     Route::post('/privacy-shield/toggle', [DashboardController::class, 'togglePrivacyShield'])->name('privacy-shield.toggle');
 
     Route::get('/accounts', [AccountController::class, 'index'])->name('accounts.index');

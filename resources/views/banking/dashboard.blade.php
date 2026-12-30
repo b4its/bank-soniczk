@@ -29,16 +29,17 @@
                 </section>
             @endif
 
-            {{-- Hero Summary Grid --}}
-            <section class="grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-12">
-                <div class="lg:col-span-7 flex flex-col justify-between">
+            {{-- Hero ATM Interactive Console + Account Liquidity --}}
+            <section class="grid gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-10">
+                <div class="lg:col-span-7 flex flex-col justify-between gap-6">
+                    {{-- Current Balance + Privacy Shield Bar --}}
                     <div>
                         <p class="sonic-label text-ink-muted">
-                            {{ $user->name }} · {{ $user->customer_code }}
+                            {{ $user->name }} · {{ $user->customer_code }} · SALDO SAAT INI
                         </p>
                         <div class="mt-2 flex flex-wrap items-center gap-3">
-                            <h1 class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl">
-                                {{ MoneyFormatter::idr($totalBalance, $masked) }}
+                            <h1 id="dashboard-total-balance" class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl">
+                                {{ $atm['balance_formatted'] }}
                             </h1>
                             <form method="POST" action="{{ route('privacy-shield.toggle') }}">
                                 @csrf
@@ -53,12 +54,123 @@
                                 </button>
                             </form>
                         </div>
-                        <p class="mt-2 text-sm text-ink-muted">
+                        <p class="mt-1.5 text-sm text-ink-muted">
                             Combined available liquidity across {{ $accounts->count() }} {{ $accounts->count() === 1 ? 'account' : 'accounts' }}.
                         </p>
                     </div>
 
-                    <div class="mt-6 grid grid-cols-2 border border-hairline bg-paper divide-x divide-hairline">
+                    {{-- Synced ATM Screen Frame (Classic ATM Directional Layout in SONIC-ZK Design System) --}}
+                    <div
+                        id="bank-atm-console"
+                        data-atm-action-url="{{ route('atm.action') }}"
+                        data-atm-state-url="{{ route('atm.state') }}"
+                        data-atm-screen="{{ $atm['screen'] }}"
+                        class="border border-hairline bg-paper shadow-none"
+                    >
+                        {{-- Classic ATM Header Strip --}}
+                        <div class="border-b border-obsidian-border bg-obsidian px-5 py-3.5 text-paper">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span id="atm-screen-title" class="font-mono text-xs font-semibold tracking-[0.1em] uppercase text-paper">
+                                    {{ $atm['title'] }}
+                                </span>
+                                <span id="atm-status-tag" class="border border-plum-soft/40 bg-obsidian-panel px-2 py-0.5 font-mono text-[10px] tracking-[0.08em] text-plum-soft uppercase">
+                                    {{ $atm['status_tag'] }}
+                                </span>
+                            </div>
+                            <p class="mt-1 font-mono text-[10px] tracking-[0.16em] text-paper/45 select-none overflow-hidden whitespace-nowrap" aria-hidden="true">
+                                ================================================
+                            </p>
+                            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-paper/75">
+                                <span>SALDO SAAT INI: <strong id="atm-screen-balance" class="text-paper">{{ $atm['balance_formatted'] }}</strong></span>
+                                <span id="atm-sync-badge" class="inline-flex items-center gap-1.5 text-plum-soft uppercase">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-plum-soft"></span>
+                                    <span>SYNCED WITH REMOTE</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        {{-- ATM Screen Body & Prompt --}}
+                        <div class="p-5 sm:p-6 space-y-5 bg-alabaster">
+                            <div class="border border-hairline bg-paper p-5 text-center space-y-2.5">
+                                <p id="atm-screen-prompt" class="text-base font-semibold text-ink sm:text-lg">
+                                    {{ $atm['prompt'] }}
+                                </p>
+
+                                <div
+                                    id="atm-processing-box"
+                                    class="{{ $atm['screen'] === 'withdraw_processing' ? '' : 'hidden' }} mx-auto max-w-md border border-lavender-border bg-lavender px-4 py-3 font-mono text-xs text-plum"
+                                >
+                                    <span class="inline-block animate-pulse">● ● ●</span>
+                                    <span class="ml-2">Sedang memproses penarikan tunai {{ $atm['last_amount_formatted'] }}...</span>
+                                </div>
+
+                                <div
+                                    id="atm-complete-box"
+                                    class="{{ $atm['screen'] === 'withdraw_complete' ? '' : 'hidden' }} mx-auto max-w-md border border-obsidian-border bg-obsidian px-4 py-3 text-left font-mono text-[11px] text-paper space-y-1"
+                                >
+                                    <p class="text-plum-soft uppercase">TRANSAKSI ANDA SELESAI · SILAKAN AMBIL UANG</p>
+                                    <p>NOMINAL: <strong id="atm-complete-amount">{{ $atm['last_amount_formatted'] }}</strong></p>
+                                    <p>REF: <span id="atm-complete-ref">{{ $atm['last_reference'] ?? 'ATM-PROCESSED' }}</span></p>
+                                    <p>ZKP: <span id="atm-complete-nullifier">{{ $atm['last_nullifier'] ?? '7B4C…92E1' }}</span></p>
+                                </div>
+
+                                <p id="atm-error-box" role="alert" class="hidden font-mono text-xs text-terracotta"></p>
+                            </div>
+
+                            {{-- Classic 3-Button Directional Controls: KIRI · TENGAH · KANAN --}}
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="ATM Directional Buttons">
+                                @foreach (['left', 'center', 'right'] as $dir)
+                                    @php $btn = $atm['buttons'][$dir]; @endphp
+                                    <form method="POST" action="{{ route('atm.action') }}" data-atm-form="{{ $dir }}" class="flex">
+                                        @csrf
+                                        <input type="hidden" name="action" value="{{ $dir }}">
+                                        <button
+                                            type="submit"
+                                            data-atm-btn="{{ $dir }}"
+                                            @disabled($atm['screen'] === 'withdraw_processing')
+                                            class="flex w-full flex-col justify-between border border-hairline bg-paper px-4 py-3.5 text-left transition-colors hover:border-plum hover:bg-lavender/60 focus:border-plum focus:outline-none disabled:opacity-50"
+                                        >
+                                            <span
+                                                data-atm-hint="{{ $dir }}"
+                                                class="font-mono text-[11px] font-semibold tracking-[0.06em] text-plum uppercase"
+                                            >
+                                                {{ $btn['hint'] }}
+                                            </span>
+                                            <span
+                                                data-atm-label="{{ $dir }}"
+                                                class="mt-1.5 text-sm font-semibold text-ink"
+                                            >
+                                                {{ $btn['label'] }}
+                                            </span>
+                                            <span
+                                                data-atm-sub="{{ $dir }}"
+                                                class="mt-1 font-mono text-[10px] text-ink-muted uppercase"
+                                            >
+                                                {{ $btn['sub'] }}
+                                            </span>
+                                        </button>
+                                    </form>
+                                @endforeach
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[10px] text-ink-muted uppercase">
+                                <span>KEY: ← KIRI · ↓ TENGAH · → KANAN</span>
+                                <form method="POST" action="{{ route('atm.action') }}" data-atm-form="reset">
+                                    @csrf
+                                    <input type="hidden" name="action" value="reset">
+                                    <button
+                                        type="submit"
+                                        data-atm-btn="reset"
+                                        class="text-plum hover:underline underline-offset-4 uppercase"
+                                    >
+                                        Reset ke Menu Utama ↻
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 border border-hairline bg-paper divide-x divide-hairline">
                         <div class="p-4">
                             <p class="sonic-label text-ink-muted">30D INFLOW</p>
                             <p class="mt-1.5 font-mono text-base font-semibold text-plum sonic-tabular sm:text-lg">
@@ -72,30 +184,6 @@
                             </p>
                         </div>
                     </div>
-
-                    <div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                        @if (Route::has('transfers.create'))
-                            <a
-                                href="{{ route('transfers.create') }}"
-                                class="flex flex-1 items-center justify-between bg-plum px-5 py-3.5 text-sm font-medium text-paper transition-colors hover:bg-plum-hover"
-                            >
-                                <span>Transfer Money</span>
-                                <span aria-hidden="true">→</span>
-                            </a>
-                        @endif
-                        <a
-                            href="{{ route('accounts.index') }}"
-                            class="inline-flex items-center justify-center border border-hairline bg-paper px-5 py-3.5 font-mono text-xs tracking-[0.08em] text-ink uppercase transition-colors hover:border-plum hover:text-plum"
-                        >
-                            Deposit / Vaults
-                        </a>
-                        <a
-                            href="{{ route('transactions.index') }}"
-                            class="inline-flex items-center justify-center border border-hairline bg-paper px-5 py-3.5 font-mono text-xs tracking-[0.08em] text-ink uppercase transition-colors hover:border-plum hover:text-plum"
-                        >
-                            Full Ledger
-                        </a>
-                    </div>
                 </div>
 
                 <div class="lg:col-span-5">
@@ -106,7 +194,7 @@
                                 <span>{{ $masked ? 'MASKED' : 'LIVE' }}</span>
                             </div>
 
-                            <div class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
+                            <div id="dashboard-ledger-list" class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
                                 <div class="flex items-center justify-between px-4 py-3 text-sm">
                                     <span class="text-ink">Bone-Conduction Eyewear</span>
                                     <span class="font-mono text-[11px] text-ink-muted">• Vol {{ $user->eyewear_volume }}%</span>
@@ -161,13 +249,13 @@
                     </a>
                 </div>
 
-                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                <div id="dashboard-accounts-grid" class="mt-4 grid gap-4 md:grid-cols-2">
                     @foreach ($accounts as $account)
                         @php
                             $usedToday = $account->todayOutgoingTotal();
                             $limitPct = $account->daily_limit > 0 ? min(100, (int) round(($usedToday / $account->daily_limit) * 100)) : 0;
                         @endphp
-                        <div class="sonic-card p-5 flex flex-col justify-between">
+                        <div class="sonic-card p-5 flex flex-col justify-between" data-account-card-id="{{ $account->id }}">
                             <div>
                                 <div class="flex items-center justify-between gap-3">
                                     <span class="sonic-label text-ink-muted">{{ $account->account_type->label() }}</span>
@@ -178,7 +266,7 @@
                                 <h3 class="mt-2 text-lg font-semibold text-ink">{{ $account->account_name }}</h3>
                                 <p class="font-mono text-xs text-ink-muted">{{ MoneyFormatter::accountNumber($account->account_number, $masked) }}</p>
 
-                                <p class="mt-4 text-2xl font-semibold text-ink sonic-tabular">
+                                <p data-account-balance="{{ $account->id }}" class="mt-4 text-2xl font-semibold text-ink sonic-tabular">
                                     {{ MoneyFormatter::idr($account->balance, $masked) }}
                                 </p>
                             </div>
@@ -212,7 +300,7 @@
                             No favorite beneficiaries yet. Add contacts in <a href="{{ route('recipients.index') }}" class="text-plum underline">Contacts</a>.
                         </div>
                     @else
-                        <div class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
+                        <div id="dashboard-ledger-list" class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
                             @foreach ($favoriteRecipients as $recipient)
                                 <div class="flex items-center justify-between gap-3 px-4 py-3">
                                     <div class="min-w-0">
@@ -250,7 +338,7 @@
                             No ledger entries recorded yet.
                         </div>
                     @else
-                        <div class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
+                        <div id="dashboard-ledger-list" class="mt-4 divide-y divide-hairline border border-hairline bg-paper">
                             @foreach ($recentTransactions as $tx)
                                 <div class="flex items-center justify-between gap-4 px-4 py-3.5">
                                     <div class="min-w-0">

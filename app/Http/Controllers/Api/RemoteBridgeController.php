@@ -14,11 +14,13 @@ use App\Enums\TransferType;
 use App\Exceptions\TransferException;
 use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
+use App\Models\LedgerTransaction;
 use App\Models\Recipient;
 use App\Models\RemoteDevice;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\WebauthnCredential;
+use App\Support\AtmStateMachine;
 use App\Support\BankDirectory;
 use App\Support\MoneyFormatter;
 use App\Support\WebAuthnVerifier;
@@ -368,18 +370,18 @@ final class RemoteBridgeController extends Controller
         ]);
     }
 
-    public function snapshot(Request $request): JsonResponse
+    public function snapshot(Request $request, AtmStateMachine $atmMachine): JsonResponse
     {
         $device = $this->resolveDevice($request);
         /** @var User $user */
-        $user = $device->user;
+        $user = $atmMachine->resolveProcessing($device->user);
 
         return response()->json([
             'snapshot' => $this->buildSnapshot($user, $device),
         ]);
     }
 
-    public function command(Request $request): JsonResponse
+    public function command(Request $request, AtmStateMachine $atmMachine): JsonResponse
     {
         $device = $this->resolveDevice($request);
         /** @var User $user */
@@ -389,7 +391,7 @@ final class RemoteBridgeController extends Controller
             'command' => [
                 'required',
                 'string',
-                Rule::in(['left', 'center', 'right', 'toggle_privacy_shield', 'update_preferences']),
+                Rule::in(['left', 'center', 'right', 'toggle_privacy_shield', 'update_preferences', 'reset_atm']),
             ],
             'auth_method' => ['nullable', 'string', Rule::in(['pin', 'gesture', 'clicker', 'fingerprint'])],
             'spatial_direction' => ['nullable', 'string', Rule::in(['left', 'center', 'right'])],
@@ -416,8 +418,21 @@ final class RemoteBridgeController extends Controller
                     : $user->clicker_enabled,
                 'clicker_volume' => (int) ($validated['clicker_volume'] ?? $user->clicker_volume),
             ]);
+        } elseif ($command === 'reset_atm') {
+            $atmMachine->handleKey($user, 'reset');
         } elseif (in_array($command, ['left', 'center', 'right'], true)) {
-            $user->update(['spatial_direction' => $command]);
+            $atmResult = $atmMachine->handleKey($user, $command);
+            if ($atmResult['error'] !== null) {
+                $device->update([
+                    'last_command' => $command,
+                    'last_seen_at' => now(),
+                ]);
+
+                return response()->json([
+                    'message' => $atmResult['error'],
+                    'snapshot' => $this->buildSnapshot($atmResult['user'], $device->fresh()),
+                ], 422);
+            }
         }
 
         $device->update([
@@ -642,8 +657,11 @@ final class RemoteBridgeController extends Controller
      */
     private function buildSnapshot(User $user, RemoteDevice $device): array
     {
+        $atmMachine = app(AtmStateMachine::class);
+        $user = $atmMachine->resolveProcessing($user);
         $masked = (bool) $user->privacy_shield;
         $accounts = $user->bankAccounts()->get();
+        $accountIds = $accounts->pluck('id');
         $recipients = $user->recipients()->get();
         $fingerprintCount = $user->webauthnCredentials()->count();
 
@@ -655,6 +673,13 @@ final class RemoteBridgeController extends Controller
         $recentCompleted = $user->transfers()
             ->where('status', TransferStatus::Completed)
             ->limit(5)
+            ->get();
+
+        $recentLedger = $user->ledgerTransactions()
+            ->whereIn('bank_account_id', $accountIds)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id')
+            ->limit(6)
             ->get();
 
         $latestCompleted = $recentCompleted->first();
@@ -675,6 +700,7 @@ final class RemoteBridgeController extends Controller
                 'total_balance' => $totalBalance,
                 'formatted_total_balance' => MoneyFormatter::idr($totalBalance, $masked),
             ],
+            'atm' => $atmMachine->present($user),
             'device' => [
                 'id' => $device->id,
                 'device_name' => $device->device_name,
@@ -709,7 +735,22 @@ final class RemoteBridgeController extends Controller
             'recent_transfers' => $recentCompleted->map(
                 fn (Transfer $transfer): array => $this->serializeTransfer($transfer, $masked)
             )->values()->all(),
-            'latest_nullifier' => $latestCompleted?->nullifier ?? '7B4C…92E1',
+            'recent_ledger' => $recentLedger->map(
+                fn (LedgerTransaction $tx): array => [
+                    'id' => $tx->id,
+                    'reference_code' => $tx->reference_code,
+                    'category' => $tx->category->value,
+                    'category_label' => $tx->category->label(),
+                    'direction' => $tx->direction->value,
+                    'counterparty_name' => $tx->counterparty_name,
+                    'amount' => $tx->amount,
+                    'formatted_amount' => MoneyFormatter::idr($tx->amount, $masked),
+                    'formatted_signed_amount' => MoneyFormatter::signedIdr($tx->amount, $tx->direction->value, $masked),
+                    'balance_after_formatted' => MoneyFormatter::idr($tx->balance_after, $masked),
+                    'occurred_at_human' => $tx->occurred_at?->format('d M H:i') ?? '',
+                ]
+            )->values()->all(),
+            'latest_nullifier' => $user->atm_last_nullifier ?: ($latestCompleted?->nullifier ?? '7B4C…92E1'),
         ];
     }
 

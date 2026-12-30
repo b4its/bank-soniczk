@@ -850,4 +850,244 @@ export function initBankSonicApp() {
     initTransferComposer(settings, dirMeta);
     initAuthorizationVault(settings);
     initReceiptControls(settings);
+    initAtmConsole(settings, dirMeta);
+}
+
+function initAtmConsole(settings, dirMeta) {
+    const consoleEl = document.getElementById('bank-atm-console');
+    if (!consoleEl) {
+        return;
+    }
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const actionUrl = consoleEl.getAttribute('data-atm-action-url') || '/atm/action';
+    const stateUrl = consoleEl.getAttribute('data-atm-state-url') || '/atm/state';
+    const titleEl = document.getElementById('atm-screen-title');
+    const tagEl = document.getElementById('atm-status-tag');
+    const balEl = document.getElementById('atm-screen-balance');
+    const heroBalEl = document.getElementById('dashboard-total-balance');
+    const promptEl = document.getElementById('atm-screen-prompt');
+    const procBox = document.getElementById('atm-processing-box');
+    const completeBox = document.getElementById('atm-complete-box');
+    const completeAmtEl = document.getElementById('atm-complete-amount');
+    const completeRefEl = document.getElementById('atm-complete-ref');
+    const completeNullEl = document.getElementById('atm-complete-nullifier');
+    const errBox = document.getElementById('atm-error-box');
+    const ledgerEl = document.getElementById('dashboard-ledger-list');
+
+    let pollTimer = null;
+
+    const renderAtmPayload = (payload) => {
+        const atm = payload?.atm;
+        if (!atm) {
+            return;
+        }
+
+        const prevScreen = consoleEl.getAttribute('data-atm-screen');
+        consoleEl.setAttribute('data-atm-screen', atm.screen || 'menu');
+
+        if (titleEl) {
+            titleEl.textContent = atm.title || '';
+        }
+        if (tagEl) {
+            tagEl.textContent = atm.status_tag || '';
+        }
+        if (balEl && atm.balance_formatted) {
+            balEl.textContent = atm.balance_formatted;
+        }
+        if (heroBalEl && atm.balance_formatted) {
+            heroBalEl.textContent = atm.balance_formatted;
+        }
+        if (promptEl) {
+            promptEl.textContent = atm.prompt || '';
+        }
+
+        const isProcessing = atm.screen === 'withdraw_processing';
+        const isComplete = atm.screen === 'withdraw_complete';
+
+        procBox?.classList.toggle('hidden', !isProcessing);
+        completeBox?.classList.toggle('hidden', !isComplete);
+
+        if (completeAmtEl && atm.last_amount_formatted) {
+            completeAmtEl.textContent = atm.last_amount_formatted;
+        }
+        if (completeRefEl && atm.last_reference) {
+            completeRefEl.textContent = atm.last_reference;
+        }
+        if (completeNullEl && atm.last_nullifier) {
+            completeNullEl.textContent = atm.last_nullifier;
+        }
+
+        ['left', 'center', 'right'].forEach((dir) => {
+            const btnCfg = atm.buttons?.[dir];
+            const btn = consoleEl.querySelector(`[data-atm-btn="${dir}"]`);
+            if (btn) {
+                btn.disabled = isProcessing;
+            }
+            const hint = consoleEl.querySelector(`[data-atm-hint="${dir}"]`);
+            const label = consoleEl.querySelector(`[data-atm-label="${dir}"]`);
+            const sub = consoleEl.querySelector(`[data-atm-sub="${dir}"]`);
+            if (btnCfg) {
+                if (hint) {
+                    hint.textContent = btnCfg.hint || '';
+                }
+                if (label) {
+                    label.textContent = btnCfg.label || '';
+                }
+                if (sub) {
+                    sub.textContent = btnCfg.sub || '';
+                }
+            }
+        });
+
+        if (Array.isArray(payload.accounts)) {
+            payload.accounts.forEach((acc) => {
+                const el = document.querySelector(`[data-account-balance="${acc.id}"]`);
+                if (el && acc.formatted_balance) {
+                    el.textContent = acc.formatted_balance;
+                }
+            });
+        }
+
+        if (Array.isArray(payload.recent_transactions) && ledgerEl) {
+            ledgerEl.textContent = '';
+            payload.recent_transactions.forEach((tx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-4 px-4 py-3.5';
+
+                const left = document.createElement('div');
+                left.className = 'min-w-0';
+                const name = document.createElement('p');
+                name.className = 'truncate text-sm font-medium text-ink';
+                name.textContent = tx.counterparty_name || '';
+                const meta = document.createElement('p');
+                meta.className = 'mt-0.5 truncate font-mono text-[11px] text-ink-muted';
+                meta.textContent = `${tx.occurred_at_human || ''} · ${tx.reference_code || ''} · ${tx.category_label || ''}`;
+                left.append(name, meta);
+
+                const right = document.createElement('div');
+                right.className = 'shrink-0 text-right';
+                const amt = document.createElement('p');
+                amt.className = `font-mono text-sm font-semibold sonic-tabular ${tx.direction === 'credit' ? 'text-plum' : 'text-terracotta'}`;
+                amt.textContent = tx.formatted_signed_amount || '';
+                const balAfter = document.createElement('p');
+                balAfter.className = 'font-mono text-[10px] text-ink-muted sonic-tabular';
+                balAfter.textContent = `Bal ${tx.balance_after_formatted || ''}`;
+                right.append(amt, balAfter);
+
+                row.append(left, right);
+                ledgerEl.appendChild(row);
+            });
+        }
+
+        if (prevScreen !== 'withdraw_complete' && isComplete) {
+            playSpatialTone(0, 783.99, 0.18, settings.eyewearVolume);
+            speakCue('Transaksi anda selesai.', settings.eyewearVolume);
+        }
+
+        schedulePoll(isProcessing ? 650 : 1800);
+    };
+
+    const pollState = async () => {
+        if (document.hidden) {
+            schedulePoll(2000);
+            return;
+        }
+        try {
+            const res = await fetch(stateUrl, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!res.ok) {
+                schedulePoll(2500);
+                return;
+            }
+            const data = await res.json();
+            renderAtmPayload(data);
+        } catch {
+            schedulePoll(2500);
+        }
+    };
+
+    const schedulePoll = (ms) => {
+        if (pollTimer !== null) {
+            clearTimeout(pollTimer);
+        }
+        pollTimer = setTimeout(pollState, ms);
+    };
+
+    const triggerAction = async (action) => {
+        if (errBox) {
+            errBox.classList.add('hidden');
+            errBox.textContent = '';
+        }
+
+        const meta = dirMeta[action] || dirMeta.center;
+        if (settings.clickerEnabled && meta) {
+            playClickerTone(action === 'left' ? 1 : action === 'center' ? 2 : 3, settings.clickerVolume);
+            setTimeout(() => playSpatialTone(meta.pan, meta.freq, 0.12, settings.eyewearVolume), 120);
+        } else if (meta) {
+            playSpatialTone(meta.pan, meta.freq, 0.12, settings.eyewearVolume);
+        }
+
+        try {
+            const res = await fetch(actionUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ action }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                if (errBox) {
+                    errBox.textContent = data.message || 'Gagal memproses aksi ATM.';
+                    errBox.classList.remove('hidden');
+                }
+                if (data.atm) {
+                    renderAtmPayload(data);
+                }
+                return;
+            }
+            if (data.redirect_url) {
+                window.location.assign(data.redirect_url);
+                return;
+            }
+            renderAtmPayload(data);
+        } catch {
+            if (errBox) {
+                errBox.textContent = 'Koneksi terputus saat memproses transaksi ATM.';
+                errBox.classList.remove('hidden');
+            }
+        }
+    };
+
+    consoleEl.querySelectorAll('[data-atm-form]').forEach((form) => {
+        form.addEventListener('submit', (evt) => {
+            evt.preventDefault();
+            const action = form.getAttribute('data-atm-form') || 'center';
+            triggerAction(action);
+        });
+    });
+
+    document.addEventListener('keydown', (evt) => {
+        const tag = evt.target?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') {
+            return;
+        }
+        if (evt.key === 'ArrowLeft') {
+            evt.preventDefault();
+            triggerAction('left');
+        } else if (evt.key === 'ArrowRight') {
+            evt.preventDefault();
+            triggerAction('right');
+        } else if (evt.key === 'ArrowDown' || evt.key === 'ArrowUp') {
+            evt.preventDefault();
+            triggerAction('center');
+        }
+    });
+
+    const initialScreen = consoleEl.getAttribute('data-atm-screen') || 'menu';
+    schedulePoll(initialScreen === 'withdraw_processing' ? 650 : 1800);
 }
