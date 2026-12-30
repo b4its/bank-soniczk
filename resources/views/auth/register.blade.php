@@ -68,14 +68,12 @@
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="password" class="sonic-label block text-ink-muted">PASSWORD (MIN 8)</label>
-                                <input
+                                <x-sonic.secret-input
                                     id="password"
-                                    type="password"
                                     name="password"
-                                    required
-                                    class="sonic-input mt-2"
-                                    placeholder="••••••••"
-                                >
+                                    label="password"
+                                    autocomplete="new-password"
+                                />
                                 @error('password')
                                     <p class="mt-1.5 font-mono text-[11px] text-terracotta">{{ $message }}</p>
                                 @enderror
@@ -83,30 +81,28 @@
 
                             <div>
                                 <label for="password_confirmation" class="sonic-label block text-ink-muted">CONFIRM PASSWORD</label>
-                                <input
+                                <x-sonic.secret-input
                                     id="password_confirmation"
-                                    type="password"
                                     name="password_confirmation"
-                                    required
-                                    class="sonic-input mt-2"
-                                    placeholder="••••••••"
-                                >
+                                    label="password confirmation"
+                                    autocomplete="new-password"
+                                />
                             </div>
                         </div>
 
                         <div class="grid gap-4 border-t border-hairline pt-4 sm:grid-cols-2">
                             <div>
                                 <label for="transaction_pin" class="sonic-label block text-ink-muted">6-DIGIT TRANSACTION PIN</label>
-                                <input
+                                <x-sonic.secret-input
                                     id="transaction_pin"
-                                    type="password"
                                     name="transaction_pin"
+                                    label="transaction PIN"
                                     inputmode="numeric"
                                     maxlength="6"
-                                    required
-                                    class="sonic-input mt-2 font-mono tracking-[0.25em]"
                                     placeholder="123456"
-                                >
+                                    autocomplete="off"
+                                    inputClass="font-mono tracking-[0.25em]"
+                                />
                                 @error('transaction_pin')
                                     <p class="mt-1.5 font-mono text-[11px] text-terracotta">{{ $message }}</p>
                                 @enderror
@@ -114,16 +110,16 @@
 
                             <div>
                                 <label for="transaction_pin_confirmation" class="sonic-label block text-ink-muted">CONFIRM PIN</label>
-                                <input
+                                <x-sonic.secret-input
                                     id="transaction_pin_confirmation"
-                                    type="password"
                                     name="transaction_pin_confirmation"
+                                    label="PIN confirmation"
                                     inputmode="numeric"
                                     maxlength="6"
-                                    required
-                                    class="sonic-input mt-2 font-mono tracking-[0.25em]"
                                     placeholder="123456"
-                                >
+                                    autocomplete="off"
+                                    inputClass="font-mono tracking-[0.25em]"
+                                />
                             </div>
                         </div>
 

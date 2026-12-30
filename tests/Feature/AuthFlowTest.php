@@ -14,11 +14,16 @@ it('renders the portal, login, and register pages', function (): void {
 
     $this->get(route('login'))
         ->assertOk()
-        ->assertSee('Sign in to your');
+        ->assertSee('Sign in to your')
+        ->assertSee('data-secret-toggle="password"', false);
 
     $this->get(route('register'))
         ->assertOk()
-        ->assertSee('Open a Bank');
+        ->assertSee('Open a Bank')
+        ->assertSee('data-secret-toggle="password"', false)
+        ->assertSee('data-secret-toggle="password_confirmation"', false)
+        ->assertSee('data-secret-toggle="transaction_pin"', false)
+        ->assertSee('data-secret-toggle="transaction_pin_confirmation"', false);
 });
 
 it('registers a new customer with a primary checking account and welcome balance', function (): void {

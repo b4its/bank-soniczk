@@ -732,6 +732,34 @@ function initReceiptControls(settings) {
     }
 }
 
+function initSecretToggles() {
+    document.querySelectorAll('[data-secret-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-secret-toggle');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) {
+                return;
+            }
+
+            const showPlain = input.type === 'password';
+            input.type = showPlain ? 'text' : 'password';
+
+            const label = btn.getAttribute('data-secret-label') || 'value';
+            const actionLabel = `${showPlain ? 'Hide' : 'Show'} ${label}`;
+            btn.setAttribute('aria-pressed', showPlain ? 'true' : 'false');
+            btn.setAttribute('aria-label', actionLabel);
+            btn.setAttribute('title', actionLabel);
+
+            const eyeWrap = btn.querySelector('[data-eye-state]');
+            if (eyeWrap) {
+                eyeWrap.setAttribute('data-eye-state', showPlain ? 'open' : 'closed');
+            }
+            btn.querySelector('[data-eye-closed]')?.classList.toggle('hidden', showPlain);
+            btn.querySelector('[data-eye-open]')?.classList.toggle('hidden', !showPlain);
+        });
+    });
+}
+
 export function initBankSonicApp() {
     const dataset = document.body.dataset;
     const settings = {
@@ -768,6 +796,7 @@ export function initBankSonicApp() {
         });
     }
 
+    initSecretToggles();
     initPreferencesControls(settings, dirMeta);
     initTransferComposer(settings, dirMeta);
     initAuthorizationVault(settings);

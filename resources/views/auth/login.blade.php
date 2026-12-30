@@ -54,14 +54,12 @@
 
                         <div>
                             <label for="password" class="sonic-label block text-ink-muted">PASSWORD</label>
-                            <input
+                            <x-sonic.secret-input
                                 id="password"
-                                type="password"
                                 name="password"
-                                required
-                                class="sonic-input mt-2"
-                                placeholder="••••••••"
-                            >
+                                label="password"
+                                autocomplete="current-password"
+                            />
                             @error('password')
                                 <p class="mt-1.5 font-mono text-[11px] text-terracotta">{{ $message }}</p>
                             @enderror
