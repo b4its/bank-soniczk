@@ -24,6 +24,7 @@ use App\Support\MoneyFormatter;
 use App\Support\WebAuthnVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -568,6 +569,37 @@ final class RemoteBridgeController extends Controller
         return response()->json([
             'transfer' => $this->serializeTransfer($cancelled, false),
             'snapshot' => $this->buildSnapshot($user->fresh(), $device->fresh()),
+        ]);
+    }
+
+    public function issueWebHandoff(Request $request): JsonResponse
+    {
+        $device = $this->resolveDevice($request);
+        /** @var User $user */
+        $user = $device->user;
+
+        $validated = $request->validate([
+            'target' => ['nullable', 'string', 'in:dashboard,transfers,accounts,transactions,remote'],
+        ]);
+
+        $target = (string) ($validated['target'] ?? 'dashboard');
+        $handoffToken = Str::random(48);
+
+        Cache::put("bank:web-handoff:{$handoffToken}", [
+            'user_id' => $user->id,
+            'target' => $target,
+        ], now()->addMinutes(2));
+
+        $device->update([
+            'last_command' => 'web_handoff',
+            'last_seen_at' => now(),
+        ]);
+
+        return response()->json([
+            'handoff_token' => $handoffToken,
+            'handoff_path' => route('remote.handoff', ['token' => $handoffToken], absolute: false),
+            'target' => $target,
+            'expires_in_seconds' => 120,
         ]);
     }
 

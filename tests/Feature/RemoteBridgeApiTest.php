@@ -151,3 +151,26 @@ it('rejects unauthenticated remote API calls and revokes tokens on disconnect', 
         ->getJson('/api/remote/snapshot')
         ->assertUnauthorized();
 });
+
+it('issues a one-time web handoff URL that logs the customer directly into Bank SONIC-ZK dashboard', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $siti = User::query()->where('email', 'siti@banksonic.test')->firstOrFail();
+    $paired = RemoteDevice::pairWithUser($siti, 'SONIC-ZK Remote', 'RMT-SSO1');
+
+    $handoffResponse = $this->withToken($paired['plain_token'])
+        ->postJson('/api/remote/web-handoff', ['target' => 'transfers'])
+        ->assertOk();
+
+    $path = (string) $handoffResponse->json('handoff_path');
+    expect($path)->toStartWith('/remote/handoff/');
+
+    $this->get($path)
+        ->assertRedirect(route('transfers.create'));
+
+    $this->assertAuthenticatedAs($siti);
+
+    // One-time token cannot be replayed.
+    auth()->logout();
+    $this->get($path)
+        ->assertRedirect(route('login'));
+});

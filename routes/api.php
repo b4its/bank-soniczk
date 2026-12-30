@@ -19,6 +19,7 @@ Route::prefix('remote')->group(function (): void {
         Route::post('/transfers/initiate', [RemoteBridgeController::class, 'initiateTransfer']);
         Route::post('/transfers/{transfer}/authorize', [RemoteBridgeController::class, 'authorizeTransfer']);
         Route::post('/transfers/{transfer}/cancel', [RemoteBridgeController::class, 'cancelTransfer']);
+        Route::post('/web-handoff', [RemoteBridgeController::class, 'issueWebHandoff']);
         Route::post('/disconnect', [RemoteBridgeController::class, 'disconnect']);
     });
 });

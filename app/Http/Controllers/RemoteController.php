@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Manages pairing codes and connected SONIC-ZK Remote devices for the authenticated customer.
@@ -70,5 +72,32 @@ final class RemoteController extends Controller
         return redirect()
             ->route('remote.index')
             ->with('status', 'Remote device disconnected and token revoked.');
+    }
+
+    public function consumeWebHandoff(Request $request, string $token): RedirectResponse
+    {
+        $payload = Cache::pull("bank:web-handoff:{$token}");
+        $user = is_array($payload) && isset($payload['user_id'])
+            ? User::query()->find((int) $payload['user_id'])
+            : null;
+
+        if ($user === null) {
+            return redirect()
+                ->route('login')
+                ->with('error', 'Remote bank handoff expired or already used. Please open Bank SONIC-ZK again from your remote.');
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        $routeName = match ((string) ($payload['target'] ?? 'dashboard')) {
+            'transfers' => 'transfers.create',
+            'accounts' => 'accounts.index',
+            'transactions' => 'transactions.index',
+            'remote' => 'remote.index',
+            default => 'dashboard',
+        };
+
+        return redirect()->route($routeName);
     }
 }
