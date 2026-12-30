@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RecipientController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'portal'])->name('portal');
@@ -38,4 +39,12 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/export', [TransactionController::class, 'export'])->name('transactions.export');
+
+    Route::get('/transfers', [TransferController::class, 'index'])->name('transfers.index');
+    Route::get('/transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+    Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
+    Route::get('/transfers/{transfer}/authorize', [TransferController::class, 'authorizeView'])->name('transfers.authorize.show');
+    Route::post('/transfers/{transfer}/authorize', [TransferController::class, 'authorizeStore'])->name('transfers.authorize.store');
+    Route::post('/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
+    Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
 });

@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Transfers;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class AuthorizeTransferRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'pin' => ['required', 'digits:6'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'pin.digits' => 'Enter your 6-digit transaction PIN.',
+        ];
+    }
+}
