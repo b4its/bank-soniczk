@@ -10,9 +10,11 @@ use App\Http\Controllers\RemoteController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
+use App\Http\Controllers\TtsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'portal'])->name('portal');
+Route::post('/tts', [TtsController::class, 'synthesize'])->name('tts.synthesize');
 Route::get('/remote/handoff/{token}', [RemoteController::class, 'consumeWebHandoff'])->name('remote.handoff');
 
 Route::middleware('guest')->group(function (): void {

@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\RemoteBridgeController;
+use App\Http\Controllers\TtsController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/tts', [TtsController::class, 'synthesize']);
 
 Route::prefix('remote')->group(function (): void {
     Route::post('/pair-code', [RemoteBridgeController::class, 'pairWithCode']);

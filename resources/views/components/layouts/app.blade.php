@@ -37,6 +37,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="{{ $description }}">
     <title>{{ $title }}</title>
 
@@ -49,6 +50,8 @@
     data-clicker-enabled="{{ $resolvedClickerEnabled ? '1' : '0' }}"
     data-clicker-volume="{{ $resolvedClickerVolume }}"
     data-spatial-direction="{{ $resolvedSpatialDirection }}"
+    data-tts-url="{{ route('tts.synthesize') }}"
+    data-tts-voice="{{ config('services.azure_speech.voice') }}"
 >
     <a
         href="#main-content"

@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { initTouchToSpeak, speakTts } from './tts';
 
 let audioCtx = null;
 
@@ -115,21 +116,8 @@ export function playClickerTone(pulseCount = 1, volumePercent = 50) {
     }
 }
 
-export function speakCue(text, volumePercent = 65) {
-    const clamped = clampVolume(volumePercent);
-    if (clamped <= 0 || !('speechSynthesis' in window)) {
-        return;
-    }
-    try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-US';
-        utterance.rate = 1.0;
-        utterance.volume = clamped / 100;
-        window.speechSynthesis.speak(utterance);
-    } catch {
-        // Speech synthesis is optional.
-    }
+export function speakCue(text, volumePercent = 65, panValue = 0) {
+    speakTts(text, clampVolume(volumePercent), panValue);
 }
 
 function initPreferencesControls(settings, dirMeta) {
@@ -845,6 +833,7 @@ export function initBankSonicApp() {
     }
 
     initSecretToggles();
+    initTouchToSpeak(() => settings.eyewearVolume);
     initPairingQrCode();
     initPreferencesControls(settings, dirMeta);
     initTransferComposer(settings, dirMeta);
@@ -897,6 +886,7 @@ function initAtmConsole(settings, dirMeta) {
         }
         if (heroBalEl && atm.balance_formatted) {
             heroBalEl.textContent = atm.balance_formatted;
+            heroBalEl.setAttribute('data-tts', `Saldo saat ini, ${atm.balance_formatted}`);
         }
         if (promptEl) {
             promptEl.textContent = atm.prompt || '';
@@ -980,9 +970,11 @@ function initAtmConsole(settings, dirMeta) {
             });
         }
 
-        if (prevScreen !== 'withdraw_complete' && isComplete) {
-            playSpatialTone(0, 783.99, 0.18, settings.eyewearVolume);
-            speakCue('Transaksi anda selesai.', settings.eyewearVolume);
+        if (prevScreen !== atm.screen && atm.prompt) {
+            if (isComplete) {
+                playSpatialTone(0, 783.99, 0.18, settings.eyewearVolume);
+            }
+            speakTts(atm.prompt, settings.eyewearVolume, 0);
         }
 
         schedulePoll(isProcessing ? 650 : 1800);

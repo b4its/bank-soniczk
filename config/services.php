@@ -39,4 +39,10 @@ return [
         'url' => env('REMOTE_SONICZK_URL', env('APP_ENV') === 'production' ? 'https://remote-soniczk.b4its.cloud' : 'http://localhost:19920'),
     ],
 
+    'azure_speech' => [
+        'key' => env('AZURE_SPEECH_KEY'),
+        'region' => env('AZURE_SPEECH_REGION', 'southeastasia'),
+        'voice' => env('AZURE_SPEECH_VOICE', 'id-ID-Ardi:DragonHDLatestNeural'),
+    ],
+
 ];

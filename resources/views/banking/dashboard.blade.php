@@ -38,7 +38,11 @@
                             {{ $user->name }} · {{ $user->customer_code }} · SALDO SAAT INI
                         </p>
                         <div class="mt-2 flex flex-wrap items-center gap-3">
-                            <h1 id="dashboard-total-balance" class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl">
+                            <h1
+                                id="dashboard-total-balance"
+                                data-tts="Saldo saat ini, {{ $atm['balance_formatted'] }}"
+                                class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl"
+                            >
                                 {{ $atm['balance_formatted'] }}
                             </h1>
                             <form method="POST" action="{{ route('privacy-shield.toggle') }}">
