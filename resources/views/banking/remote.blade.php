@@ -95,6 +95,11 @@
                                         <div class="flex items-center gap-2.5">
                                             <span class="h-2 w-2 rounded-full bg-plum"></span>
                                             <p class="text-sm font-semibold text-ink">{{ $device->device_name }}</p>
+                                            @if ($device->remote_code)
+                                                <span class="border border-hairline bg-sand-soft px-2 py-0.5 font-mono text-[10px] text-ink uppercase">
+                                                    {{ $device->remote_code }}
+                                                </span>
+                                            @endif
                                             @if ($device->last_command)
                                                 <span class="border border-lavender-border bg-lavender px-2 py-0.5 font-mono text-[10px] text-plum uppercase">
                                                     {{ $device->last_command }}

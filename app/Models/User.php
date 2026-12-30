@@ -103,6 +103,14 @@ class User extends Authenticatable
         return $this->hasMany(RemoteDevice::class)->latest('updated_at')->latest('id');
     }
 
+    /**
+     * @return HasMany<WebauthnCredential, $this>
+     */
+    public function webauthnCredentials(): HasMany
+    {
+        return $this->hasMany(WebauthnCredential::class)->latest('id');
+    }
+
     public function totalBalance(): int
     {
         return (int) $this->bankAccounts()->sum('balance');

@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'user_id',
     'device_name',
+    'remote_code',
     'pairing_code',
     'api_token_hash',
     'last_command',
@@ -72,13 +73,17 @@ class RemoteDevice extends Model
     /**
      * @return array{device: self, plain_token: string}
      */
-    public static function pairWithUser(User $user, string $deviceName = 'SONIC-ZK Remote'): array
-    {
+    public static function pairWithUser(
+        User $user,
+        string $deviceName = 'SONIC-ZK Remote',
+        ?string $remoteCode = null,
+    ): array {
         $plainToken = Str::random(64);
 
         $device = self::query()->create([
             'user_id' => $user->id,
             'device_name' => $deviceName,
+            'remote_code' => $remoteCode,
             'pairing_code' => null,
             'api_token_hash' => hash('sha256', $plainToken),
             'last_command' => 'paired',
@@ -93,12 +98,13 @@ class RemoteDevice extends Model
         ];
     }
 
-    public function activatePairing(string $deviceName = 'SONIC-ZK Remote'): string
+    public function activatePairing(string $deviceName = 'SONIC-ZK Remote', ?string $remoteCode = null): string
     {
         $plainToken = Str::random(64);
 
         $this->update([
             'device_name' => $deviceName,
+            'remote_code' => $remoteCode,
             'pairing_code' => null,
             'api_token_hash' => hash('sha256', $plainToken),
             'last_command' => 'paired',
