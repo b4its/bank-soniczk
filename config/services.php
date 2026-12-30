@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'soniczk_remote' => [
+        'url' => env('REMOTE_SONICZK_URL', env('APP_ENV') === 'production' ? 'https://remote-soniczk.b4its.cloud' : 'http://localhost:19920'),
+    ],
+
 ];

@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Api\RemoteBridgeController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('remote')->group(function (): void {
+    Route::post('/pair-code', [RemoteBridgeController::class, 'pairWithCode']);
+    Route::post('/pair-credentials', [RemoteBridgeController::class, 'pairWithCredentials']);
+
+    Route::middleware('remote.auth')->group(function (): void {
+        Route::get('/snapshot', [RemoteBridgeController::class, 'snapshot']);
+        Route::post('/command', [RemoteBridgeController::class, 'command']);
+        Route::post('/qr-pass', [RemoteBridgeController::class, 'qrPass']);
+        Route::post('/transfers/initiate', [RemoteBridgeController::class, 'initiateTransfer']);
+        Route::post('/transfers/{transfer}/authorize', [RemoteBridgeController::class, 'authorizeTransfer']);
+        Route::post('/transfers/{transfer}/cancel', [RemoteBridgeController::class, 'cancelTransfer']);
+        Route::post('/disconnect', [RemoteBridgeController::class, 'disconnect']);
+    });
+});

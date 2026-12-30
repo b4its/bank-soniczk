@@ -95,6 +95,14 @@ class User extends Authenticatable
         return $this->hasManyThrough(LedgerTransaction::class, BankAccount::class);
     }
 
+    /**
+     * @return HasMany<RemoteDevice, $this>
+     */
+    public function remoteDevices(): HasMany
+    {
+        return $this->hasMany(RemoteDevice::class)->latest('updated_at')->latest('id');
+    }
+
     public function totalBalance(): int
     {
         return (int) $this->bankAccounts()->sum('balance');
