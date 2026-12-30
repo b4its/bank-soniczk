@@ -81,6 +81,9 @@
                     @if (Route::has('transactions.index'))
                         <a href="{{ route('transactions.index') }}" class="{{ $active === 'transactions.index' ? $linkActive : $linkIdle }} transition-colors">Ledger</a>
                     @endif
+                    @if (Route::has('remote.index'))
+                        <a href="{{ route('remote.index') }}" class="{{ $active === 'remote.index' ? $linkActive : $linkIdle }} transition-colors">Remote</a>
+                    @endif
                     @if (Route::has('security.edit'))
                         <a href="{{ route('security.edit') }}" class="{{ $active === 'security.edit' ? $linkActive : $linkIdle }} transition-colors">Security</a>
                     @endif

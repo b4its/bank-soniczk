@@ -633,6 +633,28 @@ function initAuthorizationVault(settings) {
     const waveform = document.getElementById('session-waveform');
     const dotsContainer = document.getElementById('pin-dots-display');
     const zkpProgress = document.getElementById('zkp-progress-bar');
+    const remoteWatcher = document.getElementById('remote-auth-watcher');
+
+    if (remoteWatcher) {
+        const statusUrl = remoteWatcher.getAttribute('data-transfer-status-url');
+        if (statusUrl) {
+            const pollTimer = setInterval(async () => {
+                try {
+                    const res = await fetch(statusUrl, { headers: { Accept: 'application/json' } });
+                    if (!res.ok) {
+                        return;
+                    }
+                    const data = await res.json();
+                    if (data.status === 'completed' || data.status === 'cancelled') {
+                        clearInterval(pollTimer);
+                        window.location.href = data.receipt_url;
+                    }
+                } catch {
+                    // Ignore transient network errors during polling.
+                }
+            }, 2500);
+        }
+    }
 
     if (waveform) {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

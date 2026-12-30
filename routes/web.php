@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RecipientController;
+use App\Http\Controllers\RemoteController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
@@ -47,8 +48,13 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/transfers', [TransferController::class, 'store'])->name('transfers.store');
     Route::get('/transfers/{transfer}/authorize', [TransferController::class, 'authorizeView'])->name('transfers.authorize.show');
     Route::post('/transfers/{transfer}/authorize', [TransferController::class, 'authorizeStore'])->name('transfers.authorize.store');
+    Route::get('/transfers/{transfer}/status', [TransferController::class, 'status'])->name('transfers.status');
     Route::post('/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
     Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+
+    Route::get('/remote', [RemoteController::class, 'index'])->name('remote.index');
+    Route::post('/remote/pairing-code', [RemoteController::class, 'generatePairingCode'])->name('remote.pairing-code');
+    Route::delete('/remote/{remoteDevice}', [RemoteController::class, 'destroy'])->name('remote.destroy');
 
     Route::get('/security', [SecurityController::class, 'edit'])->name('security.edit');
     Route::post('/security/preferences', [SecurityController::class, 'updatePreferences'])->name('security.preferences.update');

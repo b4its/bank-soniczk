@@ -136,6 +136,11 @@
                                 <span aria-hidden="true">▷</span>
                             </button>
 
+                            @if (Route::has('remote.index'))
+                                <a href="{{ route('remote.index') }}" class="font-mono text-[11px] text-ink-muted uppercase hover:text-plum">
+                                    Remote Link →
+                                </a>
+                            @endif
                             @if (Route::has('security.edit'))
                                 <a href="{{ route('security.edit') }}" class="font-mono text-[11px] text-ink-muted uppercase hover:text-plum">
                                     Security &amp; Audio →

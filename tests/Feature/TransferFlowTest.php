@@ -42,7 +42,13 @@ it('completes the full three-step internal money transfer flow with PIN authoriz
         ->get(route('transfers.authorize.show', $transfer))
         ->assertOk()
         ->assertSee('STEP 02 / 03 — PRIVATE AUTHORIZATION VAULT')
-        ->assertSee('Siti Nurhaliza');
+        ->assertSee('Siti Nurhaliza')
+        ->assertSee('data-transfer-status-url', false);
+
+    $this->actingAs($raka)
+        ->getJson(route('transfers.status', $transfer))
+        ->assertOk()
+        ->assertJson(['status' => 'pending_authorization']);
 
     $this->actingAs($raka)
         ->withSession(['_token' => $token])

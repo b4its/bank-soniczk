@@ -102,6 +102,24 @@
                         </div>
                     </div>
 
+                    <div
+                        id="remote-auth-watcher"
+                        data-transfer-status-url="{{ route('transfers.status', $transfer) }}"
+                        class="border border-obsidian-border bg-obsidian-panel px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                        <span class="font-mono text-[10px] tracking-[0.08em] text-plum-soft uppercase">
+                            {{ $hasPairedRemote ? '● PAIRED REMOTE READY — AUTHORIZE HERE OR VIA SONIC-ZK REMOTE' : 'REMOTE HANDOFF AVAILABLE' }}
+                        </span>
+                        <a
+                            href="{{ $remoteUrl }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="font-mono text-[10px] text-paper uppercase underline underline-offset-4 hover:text-plum-soft"
+                        >
+                            Open Remote ↗
+                        </a>
+                    </div>
+
                     <form method="POST" action="{{ route('transfers.authorize.store', $transfer) }}" class="space-y-4 border border-obsidian-border bg-obsidian-panel p-6">
                         @csrf
 

@@ -28,6 +28,7 @@
                     ['route' => 'recipients.index', 'label' => '04 Contacts'],
                     ['route' => 'transactions.index', 'label' => '05 Ledger'],
                     ['route' => 'security.edit', 'label' => '06 Security'],
+                    ['route' => 'remote.index', 'label' => '07 Remote'],
                 ] as $item)
                     @if (Route::has($item['route']))
                         <a

@@ -16,6 +16,7 @@ use App\Models\Transfer;
 use App\Models\User;
 use App\Support\BankDirectory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -114,6 +115,20 @@ final class TransferController extends Controller
         return view('transfers.authorize', [
             'user' => $user,
             'transfer' => $transfer,
+            'remoteUrl' => rtrim((string) config('services.soniczk_remote.url'), '/'),
+            'hasPairedRemote' => $user->remoteDevices()->whereNotNull('paired_at')->exists(),
+        ]);
+    }
+
+    public function status(Request $request, Transfer $transfer): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($transfer->user_id === $user->id, 404);
+
+        return response()->json([
+            'status' => $transfer->status->value,
+            'receipt_url' => route('transfers.show', $transfer),
         ]);
     }
 

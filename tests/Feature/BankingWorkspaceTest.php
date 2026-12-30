@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AccountStatus;
 use App\Models\BankAccount;
 use App\Models\Recipient;
+use App\Models\RemoteDevice;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
@@ -144,4 +145,37 @@ it('manages beneficiaries, resolves internal account lookups, and exports filter
         ->get(route('transactions.export', ['direction' => 'credit']))
         ->assertOk()
         ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+});
+
+it('generates remote pairing codes and revokes paired remote devices with tenant isolation', function (): void {
+    $raka = User::factory()->create();
+    $siti = User::factory()->create();
+    $token = 'banksonic-remote-hub-token';
+
+    $this->actingAs($raka)
+        ->get(route('remote.index'))
+        ->assertOk()
+        ->assertSee('Connected Remote Controller');
+
+    $this->actingAs($raka)
+        ->withSession(['_token' => $token])
+        ->post(route('remote.pairing-code'), ['_token' => $token])
+        ->assertRedirect(route('remote.index'));
+
+    $pairing = $raka->remoteDevices()->firstOrFail();
+    expect(strlen((string) $pairing->pairing_code))->toBe(6);
+
+    $otherDevice = RemoteDevice::pairWithUser($siti)['device'];
+
+    $this->actingAs($raka)
+        ->withSession(['_token' => $token])
+        ->delete(route('remote.destroy', $otherDevice), ['_token' => $token])
+        ->assertNotFound();
+
+    $this->actingAs($raka)
+        ->withSession(['_token' => $token])
+        ->delete(route('remote.destroy', $pairing), ['_token' => $token])
+        ->assertRedirect(route('remote.index'));
+
+    expect(RemoteDevice::query()->find($pairing->id))->toBeNull();
 });
