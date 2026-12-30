@@ -9,6 +9,7 @@ enum LedgerCategory: string
     case TransferOut = 'transfer_out';
     case TransferIn = 'transfer_in';
     case Deposit = 'deposit';
+    case AtmWithdrawal = 'atm_withdrawal';
     case Fee = 'fee';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum LedgerCategory: string
             self::TransferOut => 'Outgoing Transfer',
             self::TransferIn => 'Incoming Transfer',
             self::Deposit => 'Account Deposit',
+            self::AtmWithdrawal => 'ATM Cash Withdrawal',
             self::Fee => 'Admin Fee',
         };
     }

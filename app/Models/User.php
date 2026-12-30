@@ -26,6 +26,12 @@ use Illuminate\Notifications\Notifiable;
     'clicker_volume',
     'spatial_direction',
     'auth_method',
+    'atm_screen',
+    'atm_pending_amount',
+    'atm_processing_until',
+    'atm_last_reference',
+    'atm_last_nullifier',
+    'atm_last_amount',
 ])]
 #[Hidden([
     'password',
@@ -52,6 +58,9 @@ class User extends Authenticatable
             'eyewear_volume' => 'integer',
             'clicker_enabled' => 'boolean',
             'clicker_volume' => 'integer',
+            'atm_pending_amount' => 'integer',
+            'atm_last_amount' => 'integer',
+            'atm_processing_until' => 'datetime',
         ];
     }
 
