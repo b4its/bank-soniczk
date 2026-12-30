@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Generates Azure DragonHD Indonesian speech audio for visually impaired users.
+ * Generates Azure DragonHD English speech audio for visually impaired users.
  */
 final class TtsController extends Controller
 {
@@ -23,10 +23,10 @@ final class TtsController extends Controller
         if (! $tts->isConfigured()) {
             return response()->json([
                 'fallback' => true,
-                'mode' => 'free_neural_id',
-                'reason' => 'using_free_neural_indonesian_tts',
-                'voice' => 'id-ID-Ardi / Piper id_ID-news_tts-medium',
-                'lang' => 'id-ID',
+                'mode' => 'free_neural_en',
+                'reason' => 'using_free_neural_english_tts',
+                'voice' => 'en-US Natural / Piper en_US-ryan-medium',
+                'lang' => 'en-US',
             ], 200);
         }
 
@@ -34,10 +34,10 @@ final class TtsController extends Controller
         if ($audio === null) {
             return response()->json([
                 'fallback' => true,
-                'mode' => 'free_neural_id',
+                'mode' => 'free_neural_en',
                 'reason' => 'azure_synthesis_unavailable',
                 'voice' => $tts->voiceName(),
-                'lang' => 'id-ID',
+                'lang' => 'en-US',
             ], 200);
         }
 

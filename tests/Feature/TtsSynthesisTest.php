@@ -5,11 +5,11 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-it('synthesizes Indonesian TTS via Azure id-ID-Ardi:DragonHDLatestNeural when configured and caches repeated phrases', function (): void {
+it('synthesizes English TTS via Azure en-US-Andrew:DragonHDLatestNeural when configured and caches repeated phrases', function (): void {
     config([
         'services.azure_speech.key' => 'test-azure-key',
         'services.azure_speech.region' => 'southeastasia',
-        'services.azure_speech.voice' => 'id-ID-Ardi:DragonHDLatestNeural',
+        'services.azure_speech.voice' => 'en-US-Andrew:DragonHDLatestNeural',
     ]);
     Cache::flush();
 
@@ -24,17 +24,17 @@ it('synthesizes Indonesian TTS via Azure id-ID-Ardi:DragonHDLatestNeural when co
     $first = $this->withSession(['_token' => $token])
         ->post(route('tts.synthesize'), [
             '_token' => $token,
-            'text' => 'Tombol tengah: Tarik Tunai',
+            'text' => 'Center button: Cash Withdrawal',
         ])
         ->assertOk()
         ->assertHeader('Content-Type', 'audio/mpeg')
-        ->assertHeader('X-TTS-Voice', 'id-ID-Ardi:DragonHDLatestNeural');
+        ->assertHeader('X-TTS-Voice', 'en-US-Andrew:DragonHDLatestNeural');
 
     expect($first->getContent())->toBe('FAKE-MP3-BYTES');
 
     Http::assertSent(static function ($request): bool {
-        return str_contains($request->body(), 'id-ID-Ardi:DragonHDLatestNeural')
-            && str_contains($request->body(), 'Tombol tengah: Tarik Tunai')
+        return str_contains($request->body(), 'en-US-Andrew:DragonHDLatestNeural')
+            && str_contains($request->body(), 'Center button: Cash Withdrawal')
             && $request->header('Ocp-Apim-Subscription-Key') === ['test-azure-key'];
     });
 
@@ -42,27 +42,27 @@ it('synthesizes Indonesian TTS via Azure id-ID-Ardi:DragonHDLatestNeural when co
     $this->withSession(['_token' => $token])
         ->post(route('tts.synthesize'), [
             '_token' => $token,
-            'text' => 'Tombol tengah: Tarik Tunai',
+            'text' => 'Center button: Cash Withdrawal',
         ])
         ->assertOk();
 
     Http::assertSentCount(1);
 });
 
-it('returns clean 200 OK free neural Indonesian TTS descriptor when Azure speech key is not configured', function (): void {
+it('returns clean 200 OK free neural English TTS descriptor when Azure speech key is not configured', function (): void {
     config(['services.azure_speech.key' => '']);
     $token = 'tts-fallback-token';
 
     $this->withSession(['_token' => $token])
         ->postJson(route('tts.synthesize'), [
             '_token' => $token,
-            'text' => 'Menu Utama',
+            'text' => 'Main Menu',
         ])
         ->assertOk()
         ->assertJson([
             'fallback' => true,
-            'mode' => 'free_neural_id',
-            'reason' => 'using_free_neural_indonesian_tts',
-            'lang' => 'id-ID',
+            'mode' => 'free_neural_en',
+            'reason' => 'using_free_neural_english_tts',
+            'lang' => 'en-US',
         ]);
 });
