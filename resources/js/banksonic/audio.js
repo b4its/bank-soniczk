@@ -732,6 +732,117 @@ function initReceiptControls(settings) {
     }
 }
 
+function initQrLoginScanner(settings) {
+    const openBtn = document.getElementById('open-qr-camera-btn');
+    const stopBtn = document.getElementById('stop-qr-camera-btn');
+    const videoEl = document.getElementById('qr-camera-video');
+    const placeholderEl = document.getElementById('qr-camera-placeholder');
+    const overlayEl = document.getElementById('qr-scan-reticle-overlay');
+    const statusEl = document.getElementById('qr-camera-status');
+    const tokenInput = document.getElementById('qr_token_input');
+    const qrForm = document.getElementById('qr-login-form');
+
+    if (!openBtn || !videoEl) {
+        return;
+    }
+
+    let mediaStream = null;
+    let scanTimer = null;
+
+    const stopCamera = (statusText = 'Camera stopped.') => {
+        if (scanTimer) {
+            clearInterval(scanTimer);
+            scanTimer = null;
+        }
+        if (mediaStream) {
+            mediaStream.getTracks().forEach((track) => track.stop());
+            mediaStream = null;
+        }
+        videoEl.srcObject = null;
+        videoEl.classList.add('hidden');
+        overlayEl?.classList.add('hidden');
+        overlayEl?.classList.remove('flex');
+        placeholderEl?.classList.remove('hidden');
+        stopBtn?.classList.add('hidden');
+        openBtn.disabled = false;
+        if (statusEl && statusText) {
+            statusEl.textContent = statusText;
+        }
+    };
+
+    openBtn.addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (statusEl) {
+                statusEl.textContent = 'Camera API unavailable in this browser/context. Use QR token input or Email & Password below.';
+            }
+            return;
+        }
+
+        openBtn.disabled = true;
+        if (statusEl) {
+            statusEl.textContent = 'Requesting camera permission...';
+        }
+
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false,
+            });
+            videoEl.srcObject = mediaStream;
+            await videoEl.play();
+
+            placeholderEl?.classList.add('hidden');
+            videoEl.classList.remove('hidden');
+            overlayEl?.classList.remove('hidden');
+            overlayEl?.classList.add('flex');
+            stopBtn?.classList.remove('hidden');
+
+            if ('BarcodeDetector' in window) {
+                const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                if (statusEl) {
+                    statusEl.textContent = 'Camera active — align SONIC-ZK QR pass inside the frame.';
+                }
+                scanTimer = setInterval(async () => {
+                    if (!mediaStream || videoEl.readyState < 2) {
+                        return;
+                    }
+                    try {
+                        const codes = await detector.detect(videoEl);
+                        if (codes.length > 0 && codes[0].rawValue) {
+                            if (tokenInput) {
+                                tokenInput.value = codes[0].rawValue;
+                            }
+                            playSpatialTone(0, 659.25, 0.14, settings.eyewearVolume);
+                            stopCamera('✓ QR detected — verifying session...');
+                            qrForm?.submit();
+                        }
+                    } catch {
+                        // Continue scanning frames cleanly.
+                    }
+                }, 350);
+            } else if (statusEl) {
+                statusEl.textContent = 'Camera active. Auto QR decoding is unsupported in this browser — paste QR pass below.';
+            }
+        } catch {
+            stopCamera('Camera permission denied or no camera device detected. Use Email & Password below.');
+        }
+    });
+
+    stopBtn?.addEventListener('click', () => stopCamera());
+    window.addEventListener('beforeunload', () => stopCamera(''));
+
+    document.querySelectorAll('[data-demo-qr-fill]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const token = btn.getAttribute('data-demo-qr-fill') || '';
+            if (tokenInput) {
+                tokenInput.value = token;
+            }
+            playSpatialTone(0, 587.33, 0.12, settings.eyewearVolume);
+            qrForm?.submit();
+        });
+    });
+}
+
 function initSecretToggles() {
     document.querySelectorAll('[data-secret-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -797,6 +908,7 @@ export function initBankSonicApp() {
     }
 
     initSecretToggles();
+    initQrLoginScanner(settings);
     initPreferencesControls(settings, dirMeta);
     initTransferComposer(settings, dirMeta);
     initAuthorizationVault(settings);

@@ -7,8 +7,10 @@ namespace App\Http\Controllers;
 use App\Actions\CreateBankAccountAction;
 use App\Enums\AccountType;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\QrLoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use App\Support\QrLoginToken;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +36,35 @@ final class AuthController extends Controller
 
     public function showLogin(): View
     {
-        return view('auth.login');
+        $demoQrToken = null;
+        if (app()->isLocal()) {
+            $demoUser = User::query()->where('email', 'raka@banksonic.test')->first();
+            if ($demoUser !== null) {
+                $demoQrToken = QrLoginToken::issue($demoUser);
+            }
+        }
+
+        return view('auth.login', [
+            'demoQrToken' => $demoQrToken,
+        ]);
+    }
+
+    public function qrLogin(QrLoginRequest $request): RedirectResponse
+    {
+        $user = QrLoginToken::verify((string) $request->validated()['qr_token']);
+
+        if ($user === null) {
+            return back()->withErrors([
+                'qr_token' => 'Invalid or expired SONIC-ZK QR pass.',
+            ]);
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->intended(Route::has('dashboard') ? route('dashboard') : route('portal'))
+            ->with('status', "Verified via QR camera pass as {$user->name} ({$user->customer_code}).");
     }
 
     public function login(LoginRequest $request): RedirectResponse

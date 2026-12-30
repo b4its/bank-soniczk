@@ -3,19 +3,27 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Support\QrLoginToken;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Hash;
 
-it('renders the portal, login, and register pages', function (): void {
+it('renders the portal, login with default QR camera scanner above email/password, and register pages', function (): void {
     $this->get(route('portal'))
         ->assertOk()
         ->assertSee('BANK SONIC-ZK')
         ->assertSee('Move money.');
 
-    $this->get(route('login'))
+    $loginResponse = $this->get(route('login'))
         ->assertOk()
         ->assertSee('Sign in to your')
+        ->assertSee('Open Camera to Scan QR')
+        ->assertSee('id="qr-camera-video"', false)
+        ->assertSee('Sign In with Email &amp; Password', false)
         ->assertSee('data-secret-toggle="password"', false);
+
+    $html = $loginResponse->getContent();
+    expect(strpos($html, 'Open Camera to Scan QR'))
+        ->toBeLessThan(strpos($html, 'Sign In with Email'));
 
     $this->get(route('register'))
         ->assertOk()
@@ -77,4 +85,30 @@ it('authenticates existing users, rejects invalid credentials, and supports demo
         ])->assertRedirect(route('portal'));
 
     $this->assertGuest();
+});
+
+it('signs in with a valid signed QR pass token and rejects invalid QR tokens', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $raka = User::query()->where('email', 'raka@banksonic.test')->firstOrFail();
+    $token = 'banksonic-qr-test-token';
+
+    $this->withSession(['_token' => $token])
+        ->post(route('login.qr'), [
+            '_token' => $token,
+            'qr_token' => 'tampered-or-invalid-token',
+        ])
+        ->assertSessionHasErrors(['qr_token']);
+
+    $this->assertGuest();
+
+    $validQrPass = QrLoginToken::issue($raka);
+
+    $this->withSession(['_token' => $token])
+        ->post(route('login.qr'), [
+            '_token' => $token,
+            'qr_token' => $validQrPass,
+        ])
+        ->assertRedirect();
+
+    $this->assertAuthenticatedAs($raka);
 });
