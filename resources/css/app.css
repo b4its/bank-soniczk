@@ -2,8 +2,150 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+        'Courier New', monospace;
+
+    --color-alabaster: #FAF8F5;
+    --color-paper: #FFFFFF;
+    --color-sand: #EDE6DE;
+    --color-sand-soft: #F3EFE9;
+    --color-lavender: #EFE6EE;
+    --color-lavender-border: #DFD2DE;
+    --color-hairline: #E2DAD2;
+    --color-ink: #1B1718;
+    --color-ink-muted: #6C6360;
+    --color-plum: #513347;
+    --color-plum-hover: #3F2637;
+    --color-plum-soft: #9B7E90;
+    --color-obsidian: #161213;
+    --color-obsidian-panel: #20191B;
+    --color-obsidian-border: #342B2F;
+    --color-terracotta: #AC4229;
+    --color-terracotta-hover: #913620;
+    --color-sage: #2D5A43;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        background-color: var(--color-alabaster);
+        color: var(--color-ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+    }
+
+    body {
+        font-family: var(--font-sans);
+        background-color: var(--color-alabaster);
+        color: var(--color-ink);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-plum);
+        outline-offset: 2px;
+    }
+}
+
+.sonic-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.sonic-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+.sonic-hairline {
+    border-color: var(--color-hairline);
+}
+
+.sonic-card {
+    background-color: var(--color-paper);
+    border: 1px solid var(--color-hairline);
+}
+
+.sonic-input {
+    width: 100%;
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-paper);
+    padding: 0.75rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.sonic-input:focus {
+    outline: none;
+    border-color: var(--color-plum);
+}
+
+.sonic-input-obsidian {
+    width: 100%;
+    border: 1px solid var(--color-obsidian-border);
+    background-color: var(--color-obsidian-panel);
+    padding: 0.75rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--color-paper);
+    transition: border-color 150ms ease;
+}
+
+.sonic-input-obsidian:focus {
+    outline: none;
+    border-color: var(--color-plum-soft);
+}
+
+.sonic-wave-bar {
+    transition: height 180ms ease, opacity 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sonic-wave-bar {
+        transition: none;
+    }
+}
+
+.sonic-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    background: var(--color-sand);
+    cursor: pointer;
+}
+
+.sonic-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--color-plum);
+    border: 2px solid var(--color-paper);
+    box-shadow: 0 0 0 1px var(--color-plum);
+}
+
+.sonic-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: var(--color-plum);
+    border: 2px solid var(--color-paper);
+    border-radius: 0;
+    box-shadow: 0 0 0 1px var(--color-plum);
+}
+
+.sonic-range:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
