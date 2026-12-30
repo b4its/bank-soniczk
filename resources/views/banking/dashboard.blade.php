@@ -158,7 +158,9 @@
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 font-mono text-[10px] text-ink-muted uppercase">
-                                <span>KEY: ← KIRI · ↓ TENGAH · → KANAN</span>
+                                <span data-tts="Mode aksesibilitas tunanetra, pencet satu kali untuk suara, pencet dua kali untuk aksi tombol">
+                                    1× PENCET SUARA · 2× PENCET AKSI · KEY ← ↓ →
+                                </span>
                                 <form method="POST" action="{{ route('atm.action') }}" data-atm-form="reset">
                                     @csrf
                                     <input type="hidden" name="action" value="reset">
