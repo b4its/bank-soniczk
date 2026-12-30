@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RecipientController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
@@ -47,4 +48,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/transfers/{transfer}/authorize', [TransferController::class, 'authorizeStore'])->name('transfers.authorize.store');
     Route::post('/transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->name('transfers.cancel');
     Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
+
+    Route::get('/security', [SecurityController::class, 'edit'])->name('security.edit');
+    Route::post('/security/preferences', [SecurityController::class, 'updatePreferences'])->name('security.preferences.update');
+    Route::post('/security/pin', [SecurityController::class, 'updatePin'])->name('security.pin.update');
+    Route::post('/security/limits', [SecurityController::class, 'updateDailyLimit'])->name('security.limits.update');
 });
