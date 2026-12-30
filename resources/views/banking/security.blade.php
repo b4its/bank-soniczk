@@ -39,9 +39,11 @@
                                 type="button"
                                 data-shield-pref-toggle
                                 aria-pressed="{{ $user->privacy_shield ? 'true' : 'false' }}"
+                                aria-label="{{ $user->privacy_shield ? 'Balances hidden by default' : 'Balances visible by default' }}"
                                 class="inline-flex items-center gap-2 {{ $user->privacy_shield ? 'bg-plum' : 'bg-ink-muted' }} px-2.5 py-1.5 font-mono text-[11px] text-paper transition-colors"
                             >
-                                <span data-shield-pref-label>{{ $user->privacy_shield ? 'ON' : 'OFF' }}</span>
+                                <x-sonic.eye-icon :closed="$user->privacy_shield" :toggleable="true" />
+                                <span data-shield-pref-label>{{ $user->privacy_shield ? 'HIDDEN' : 'VISIBLE' }}</span>
                                 <span class="h-3.5 w-3.5 bg-paper"></span>
                             </button>
                         </div>

@@ -88,14 +88,18 @@
 
                 <div class="flex items-center gap-3">
                     @if (Route::has('privacy-shield.toggle'))
+                        @php $isShielded = (bool) $user?->privacy_shield; @endphp
                         <form method="POST" action="{{ route('privacy-shield.toggle') }}">
                             @csrf
                             <button
                                 type="submit"
-                                class="inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors {{ $surface === 'obsidian' ? 'border-obsidian-border text-paper/80 hover:border-plum-soft' : ($user?->privacy_shield ? 'border-plum bg-plum text-paper' : 'border-hairline bg-paper text-ink-muted hover:border-plum hover:text-plum') }}"
-                                title="Toggle balance masking"
+                                aria-pressed="{{ $isShielded ? 'true' : 'false' }}"
+                                aria-label="{{ $isShielded ? 'Show balances (Privacy Shield active)' : 'Hide balances (Privacy Shield inactive)' }}"
+                                title="{{ $isShielded ? 'Balances hidden — click to show' : 'Balances visible — click to hide' }}"
+                                class="inline-flex items-center justify-center border p-1.5 transition-colors {{ $surface === 'obsidian' ? ($isShielded ? 'border-plum-soft bg-plum text-paper' : 'border-obsidian-border text-paper/80 hover:border-plum-soft hover:text-paper') : ($isShielded ? 'border-plum bg-plum text-paper' : 'border-hairline bg-paper text-ink-muted hover:border-plum hover:text-plum') }}"
                             >
-                                <span>{{ $user?->privacy_shield ? 'SHIELD ON' : 'SHIELD OFF' }}</span>
+                                <x-sonic.eye-icon :closed="$isShielded" />
+                                <span class="sr-only">{{ $isShielded ? 'Balances hidden' : 'Balances visible' }}</span>
                             </button>
                         </form>
                     @endif

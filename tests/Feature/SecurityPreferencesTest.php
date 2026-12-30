@@ -16,7 +16,8 @@ it('renders and persists acoustic accessibility and privacy shield preferences',
         ->assertOk()
         ->assertSee('Accessibility')
         ->assertSee('Bone-Conduction Eyewear Volume')
-        ->assertSee('Pocket Clicker Sync');
+        ->assertSee('Pocket Clicker Sync')
+        ->assertSee('data-eye-state="open"', false);
 
     $this->actingAs($user)
         ->withSession(['_token' => $token])
@@ -38,6 +39,11 @@ it('renders and persists acoustic accessibility and privacy shield preferences',
         ->and($fresh->eyewear_volume)->toBe(35)
         ->and($fresh->clicker_enabled)->toBeFalse()
         ->and($fresh->clicker_volume)->toBe(20);
+
+    $this->actingAs($fresh)
+        ->get(route('security.edit'))
+        ->assertOk()
+        ->assertSee('data-eye-state="closed"', false);
 
     $this->actingAs($fresh)
         ->get(route('dashboard'))

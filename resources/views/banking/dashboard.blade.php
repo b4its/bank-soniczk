@@ -36,9 +36,23 @@
                         <p class="sonic-label text-ink-muted">
                             {{ $user->name }} · {{ $user->customer_code }}
                         </p>
-                        <h1 class="mt-2 text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl">
-                            {{ MoneyFormatter::idr($totalBalance, $masked) }}
-                        </h1>
+                        <div class="mt-2 flex flex-wrap items-center gap-3">
+                            <h1 class="text-4xl font-semibold tracking-tight text-ink sonic-tabular sm:text-5xl">
+                                {{ MoneyFormatter::idr($totalBalance, $masked) }}
+                            </h1>
+                            <form method="POST" action="{{ route('privacy-shield.toggle') }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    aria-pressed="{{ $masked ? 'true' : 'false' }}"
+                                    aria-label="{{ $masked ? 'Show balances' : 'Hide balances' }}"
+                                    title="{{ $masked ? 'Show balances' : 'Hide balances' }}"
+                                    class="inline-flex items-center justify-center border p-2 transition-colors {{ $masked ? 'border-plum bg-plum text-paper hover:bg-plum-hover' : 'border-hairline bg-paper text-ink-muted hover:border-plum hover:text-plum' }}"
+                                >
+                                    <x-sonic.eye-icon :closed="$masked" size="md" />
+                                </button>
+                            </form>
+                        </div>
                         <p class="mt-2 text-sm text-ink-muted">
                             Combined available liquidity across {{ $accounts->count() }} {{ $accounts->count() === 1 ? 'account' : 'accounts' }}.
                         </p>

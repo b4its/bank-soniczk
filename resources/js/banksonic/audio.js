@@ -183,12 +183,19 @@ function initPreferencesControls(settings, dirMeta) {
             }
             document.querySelectorAll('[data-shield-pref-toggle]').forEach((toggle) => {
                 toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+                toggle.setAttribute('aria-label', enabled ? 'Balances hidden by default' : 'Balances visible by default');
                 toggle.classList.toggle('bg-plum', enabled);
                 toggle.classList.toggle('bg-ink-muted', !enabled);
                 const label = toggle.querySelector('[data-shield-pref-label]');
                 if (label) {
-                    label.textContent = enabled ? 'ON' : 'OFF';
+                    label.textContent = enabled ? 'HIDDEN' : 'VISIBLE';
                 }
+                const eyeWrap = toggle.querySelector('[data-eye-state]');
+                if (eyeWrap) {
+                    eyeWrap.setAttribute('data-eye-state', enabled ? 'closed' : 'open');
+                }
+                toggle.querySelector('[data-eye-closed]')?.classList.toggle('hidden', !enabled);
+                toggle.querySelector('[data-eye-open]')?.classList.toggle('hidden', enabled);
             });
         });
     });

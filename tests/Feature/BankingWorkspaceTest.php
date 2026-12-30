@@ -35,10 +35,17 @@ it('renders dashboard, accounts, recipients, and ledger for authenticated custom
         ->assertSee('December Payroll Credit');
 });
 
-it('toggles privacy shield balance masking across dashboard', function (): void {
+it('toggles privacy shield balance masking and eye icon states across dashboard', function (): void {
     $user = User::factory()->create();
     BankAccount::factory()->for($user)->create(['balance' => 12_500_000]);
     $token = 'banksonic-shield-token';
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-eye-state="open"', false)
+        ->assertSee('data-eye-open', false)
+        ->assertDontSee('data-eye-closed', false);
 
     $this->actingAs($user)
         ->withSession(['_token' => $token])
@@ -51,7 +58,10 @@ it('toggles privacy shield balance masking across dashboard', function (): void 
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Rp ••••••••')
-        ->assertDontSee('Rp 12.500.000');
+        ->assertDontSee('Rp 12.500.000')
+        ->assertSee('data-eye-state="closed"', false)
+        ->assertSee('data-eye-closed', false)
+        ->assertDontSee('data-eye-open', false);
 });
 
 it('opens savings vaults, accepts deposits, toggles account freeze, and enforces tenant isolation', function (): void {
