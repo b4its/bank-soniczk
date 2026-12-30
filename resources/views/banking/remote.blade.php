@@ -14,13 +14,11 @@
                 </div>
 
                 <a
-                    href="{{ $remoteUrl }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="{{ route('remote.launch') }}"
                     class="inline-flex items-center gap-3 bg-plum px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-plum-hover"
                 >
                     <span>Open SONIC-ZK Remote</span>
-                    <span aria-hidden="true">↗</span>
+                    <span aria-hidden="true">→</span>
                 </a>
             </div>
 
@@ -54,9 +52,7 @@
                             </div>
 
                             <a
-                                href="{{ $remoteUrl }}?pair={{ $activePairing->pairing_code }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                href="{{ route('remote.launch') }}"
                                 class="inline-flex items-center gap-2 border border-plum bg-lavender px-4 py-2 font-mono text-[11px] text-plum uppercase transition-colors hover:bg-plum hover:text-paper"
                             >
                                 <span>Launch Remote &amp; Pair →</span>

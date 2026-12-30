@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/transfers/{transfer}', [TransferController::class, 'show'])->name('transfers.show');
 
     Route::get('/remote', [RemoteController::class, 'index'])->name('remote.index');
+    Route::get('/remote/launch', [RemoteController::class, 'launchRemote'])->name('remote.launch');
     Route::post('/remote/pairing-code', [RemoteController::class, 'generatePairingCode'])->name('remote.pairing-code');
     Route::delete('/remote/{remoteDevice}', [RemoteController::class, 'destroy'])->name('remote.destroy');
 

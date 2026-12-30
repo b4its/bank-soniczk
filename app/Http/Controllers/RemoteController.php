@@ -45,6 +45,16 @@ final class RemoteController extends Controller
         ]);
     }
 
+    public function launchRemote(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $device = RemoteDevice::issuePairingCode($user, 'Bank Seamless Handoff');
+        $remoteUrl = rtrim((string) config('services.soniczk_remote.url'), '/');
+
+        return redirect()->away("{$remoteUrl}/?pair={$device->pairing_code}");
+    }
+
     public function generatePairingCode(Request $request): RedirectResponse
     {
         /** @var User $user */

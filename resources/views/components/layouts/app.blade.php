@@ -90,6 +90,16 @@
                 </nav>
 
                 <div class="flex items-center gap-3">
+                    @if (Route::has('remote.launch'))
+                        <a
+                            href="{{ route('remote.launch') }}"
+                            class="inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors {{ $surface === 'obsidian' ? 'border-plum-soft/60 bg-plum text-paper hover:bg-plum-hover' : 'border-plum bg-lavender text-plum hover:bg-plum hover:text-paper' }}"
+                        >
+                            <span>Remote</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    @endif
+
                     @if (Route::has('privacy-shield.toggle'))
                         @php $isShielded = (bool) $user?->privacy_shield; @endphp
                         <form method="POST" action="{{ route('privacy-shield.toggle') }}">

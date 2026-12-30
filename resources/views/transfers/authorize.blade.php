@@ -111,12 +111,10 @@
                             {{ $hasPairedRemote ? '● PAIRED REMOTE READY — AUTHORIZE HERE OR VIA SONIC-ZK REMOTE' : 'REMOTE HANDOFF AVAILABLE' }}
                         </span>
                         <a
-                            href="{{ $remoteUrl }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href="{{ route('remote.launch') }}"
                             class="font-mono text-[10px] text-paper uppercase underline underline-offset-4 hover:text-plum-soft"
                         >
-                            Open Remote ↗
+                            Open Remote →
                         </a>
                     </div>
 

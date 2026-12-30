@@ -174,3 +174,16 @@ it('issues a one-time web handoff URL that logs the customer directly into Bank 
     $this->get($path)
         ->assertRedirect(route('login'));
 });
+
+it('launches remote directly with single-use auto-pair token from authenticated Bank session', function (): void {
+    $this->seed(DatabaseSeeder::class);
+    $raka = User::query()->where('email', 'raka@banksonic.test')->firstOrFail();
+
+    $response = $this->actingAs($raka)
+        ->get(route('remote.launch'));
+
+    $pairing = $raka->remoteDevices()->whereNull('paired_at')->latest('id')->firstOrFail();
+    $expectedUrl = rtrim((string) config('services.soniczk_remote.url'), '/')."/?pair={$pairing->pairing_code}";
+
+    $response->assertRedirect($expectedUrl);
+});

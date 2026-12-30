@@ -224,9 +224,14 @@
                                 <span aria-hidden="true">▷</span>
                             </button>
 
+                            @if (Route::has('remote.launch'))
+                                <a href="{{ route('remote.launch') }}" class="font-mono text-[11px] font-semibold text-plum uppercase hover:underline underline-offset-4">
+                                    Open Remote →
+                                </a>
+                            @endif
                             @if (Route::has('remote.index'))
                                 <a href="{{ route('remote.index') }}" class="font-mono text-[11px] text-ink-muted uppercase hover:text-plum">
-                                    Remote Link →
+                                    QR &amp; Devices →
                                 </a>
                             @endif
                             @if (Route::has('security.edit'))
