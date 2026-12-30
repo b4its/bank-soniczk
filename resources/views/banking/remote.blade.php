@@ -8,8 +8,8 @@
                         Connected Remote Controller
                     </h1>
                     <p class="mt-2 text-sm text-ink-muted">
-                        Pair your <strong class="text-ink font-medium">SONIC-ZK Remote</strong> (<span class="font-mono text-xs">{{ $remoteUrl }}</span>)
-                        to trigger Kiri / Tengah / Kanan remote commands, authorize transfers, toggle Privacy Shield, and generate Camera QR Login passes.
+                        Scan the QR code below from the <strong class="text-ink font-medium">SONIC-ZK Remote</strong> camera
+                        (<span class="font-mono text-xs">{{ $remoteUrl }}</span>) to link this Bank SONIC-ZK account automatically.
                     </p>
                 </div>
 
@@ -28,29 +28,40 @@
                 <div class="lg:col-span-5 space-y-5">
                     <div class="bg-sand p-6 space-y-5">
                         <div>
-                            <p class="sonic-label text-ink-muted">PAIR NEW REMOTE</p>
-                            <h2 class="mt-1 text-xl font-semibold text-ink">6-Character Pairing Code</h2>
+                            <p class="sonic-label text-ink-muted">SCAN WITH SONIC-ZK REMOTE CAMERA</p>
+                            <h2 class="mt-1 text-xl font-semibold text-ink">Account Pairing QR &amp; Code</h2>
                             <p class="mt-1 text-xs text-ink-muted">
-                                Enter this code inside the SONIC-ZK Remote app, or open the deep link directly.
+                                Point your SONIC-ZK Remote camera at this QR code to pair and enter your account automatically.
                             </p>
                         </div>
 
-                        @if ($activePairing)
-                            <div class="border border-plum bg-paper p-5 text-center">
-                                <p class="sonic-label text-ink-muted">ACTIVE CODE (EXPIRES {{ $activePairing->expires_at?->diffForHumans() }})</p>
-                                <p class="mt-2 font-mono text-3xl font-semibold tracking-[0.25em] text-plum">
+                        <div class="border border-plum bg-paper p-5 text-center space-y-4">
+                            <div class="mx-auto flex h-48 w-48 items-center justify-center border border-hairline bg-paper p-3">
+                                <div
+                                    id="bank-pairing-qr-svg"
+                                    data-qr-payload="{{ $qrPayload }}"
+                                    class="h-full w-full flex items-center justify-center font-mono text-[10px] text-ink-muted"
+                                >
+                                    Rendering QR...
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="sonic-label text-ink-muted">MANUAL CODE (EXPIRES {{ $activePairing->expires_at?->diffForHumans() }})</p>
+                                <p class="mt-1 font-mono text-2xl font-semibold tracking-[0.25em] text-plum">
                                     {{ $activePairing->pairing_code }}
                                 </p>
-                                <a
-                                    href="{{ $remoteUrl }}?pair={{ $activePairing->pairing_code }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="mt-4 inline-flex items-center gap-2 border border-plum bg-lavender px-4 py-2 font-mono text-[11px] text-plum uppercase transition-colors hover:bg-plum hover:text-paper"
-                                >
-                                    <span>Launch Remote &amp; Pair →</span>
-                                </a>
                             </div>
-                        @endif
+
+                            <a
+                                href="{{ $remoteUrl }}?pair={{ $activePairing->pairing_code }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-2 border border-plum bg-lavender px-4 py-2 font-mono text-[11px] text-plum uppercase transition-colors hover:bg-plum hover:text-paper"
+                            >
+                                <span>Launch Remote &amp; Pair →</span>
+                            </a>
+                        </div>
 
                         <form method="POST" action="{{ route('remote.pairing-code') }}">
                             @csrf
@@ -58,8 +69,8 @@
                                 type="submit"
                                 class="flex w-full items-center justify-between bg-plum px-5 py-3.5 text-sm font-medium text-paper transition-colors hover:bg-plum-hover"
                             >
-                                <span>{{ $activePairing ? 'Regenerate Pairing Code' : 'Generate Pairing Code' }}</span>
-                                <span aria-hidden="true">+</span>
+                                <span>Regenerate QR &amp; Pairing Code</span>
+                                <span aria-hidden="true">↻</span>
                             </button>
                         </form>
                     </div>
@@ -73,8 +84,8 @@
 
                     @if ($devices->isEmpty())
                         <div class="sonic-card p-6 text-sm text-ink-muted">
-                            No active SONIC-ZK remote paired yet. Generate a pairing code on the left or sign in directly from
-                            <span class="font-mono text-xs text-ink">{{ $remoteUrl }}</span>.
+                            No active SONIC-ZK remote paired yet. Open <span class="font-mono text-xs text-ink">{{ $remoteUrl }}</span>,
+                            tap <strong class="text-ink">Open Camera to Scan QR</strong>, and scan the QR code on the left.
                         </div>
                     @else
                         <div class="divide-y divide-hairline border border-hairline bg-paper">

@@ -30,10 +30,15 @@ final class RemoteController extends Controller
             ->latest('id')
             ->first();
 
+        if ($activePairing === null) {
+            $activePairing = RemoteDevice::issuePairingCode($user);
+        }
+
         return view('banking.remote', [
             'user' => $user,
             'devices' => $devices,
             'activePairing' => $activePairing,
+            'qrPayload' => "banksonic-pair:{$activePairing->pairing_code}",
             'remoteUrl' => rtrim((string) config('services.soniczk_remote.url'), '/'),
         ]);
     }

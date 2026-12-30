@@ -155,15 +155,20 @@ it('generates remote pairing codes and revokes paired remote devices with tenant
     $this->actingAs($raka)
         ->get(route('remote.index'))
         ->assertOk()
-        ->assertSee('Connected Remote Controller');
+        ->assertSee('Connected Remote Controller')
+        ->assertSee('bank-pairing-qr-svg', false)
+        ->assertSee('banksonic-pair:', false);
+
+    $pairing = $raka->remoteDevices()->whereNull('paired_at')->firstOrFail();
+    expect(strlen((string) $pairing->pairing_code))->toBe(6);
 
     $this->actingAs($raka)
         ->withSession(['_token' => $token])
         ->post(route('remote.pairing-code'), ['_token' => $token])
         ->assertRedirect(route('remote.index'));
 
-    $pairing = $raka->remoteDevices()->firstOrFail();
-    expect(strlen((string) $pairing->pairing_code))->toBe(6);
+    $regenerated = $raka->remoteDevices()->whereNull('paired_at')->firstOrFail();
+    expect(strlen((string) $regenerated->pairing_code))->toBe(6);
 
     $otherDevice = RemoteDevice::pairWithUser($siti)['device'];
 
@@ -174,8 +179,8 @@ it('generates remote pairing codes and revokes paired remote devices with tenant
 
     $this->actingAs($raka)
         ->withSession(['_token' => $token])
-        ->delete(route('remote.destroy', $pairing), ['_token' => $token])
+        ->delete(route('remote.destroy', $regenerated), ['_token' => $token])
         ->assertRedirect(route('remote.index'));
 
-    expect(RemoteDevice::query()->find($pairing->id))->toBeNull();
+    expect(RemoteDevice::query()->find($regenerated->id))->toBeNull();
 });
